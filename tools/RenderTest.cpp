@@ -9,6 +9,34 @@ int main (int argc, char** argv)
     auto& bank = mining::getBank();
     const juce::File outDir ("/tmp/cpp_rend"); outDir.createDirectory();
     juce::String mode = argc > 1 ? juce::String (argv[1]) : "chord";
+    if (mode == "sweep")   // one note at a time across the keyboard, voice output only: level per note
+    {
+        juce::FileOutputStream os (outDir.getChildFile ("sweep.csv")); os.setPosition (0); os.truncate();
+        for (int p = 0; p < (int) bank.presets.size(); ++p)
+        {
+            mining::Engine eng; eng.prepare (sr, block); eng.setPreset (p); eng.debugBypassFx = true;
+            mining::Controls c; mining::HostInfo h;
+            juce::String line (p);
+            for (int note = 21; note <= 108; note += 3)
+            {
+                const int on = (int) (0.4 * sr), gap = (int) (0.35 * sr);
+                double best = 0, acc = 0; int cnt = 0;
+                for (int pos = 0; pos < on + gap; pos += block)
+                {
+                    juce::AudioBuffer<float> buf (2, block); juce::MidiBuffer mb;
+                    if (pos == 0) mb.addEvent (juce::MidiMessage::noteOn (1, note, (juce::uint8) 102), 0);
+                    if (pos <= on && on < pos + block) mb.addEvent (juce::MidiMessage::allNotesOff (1), on - pos);
+                    eng.process (buf, mb, c, h);
+                    if (pos < on)
+                        for (int i = 0; i < block; ++i) { const double v = 0.5 * (buf.getSample (0, i) + buf.getSample (1, i)); acc += v * v; if (++cnt == 1764) { best = juce::jmax (best, acc / cnt); acc = 0; cnt = 0; } }
+                }
+                line << "," << juce::String (10.0 * std::log10 (best + 1e-12), 1);
+            }
+            os << line << "\n";
+        }
+        std::cout << "sweep done" << std::endl;
+        return 0;
+    }
     for (int p = 0; p < (int) bank.presets.size(); ++p)
     {
         mining::Engine eng; eng.prepare (sr, block); eng.setPreset (p);

@@ -44,7 +44,9 @@ void Voice::start (const Preset& p, int n, float velIn, double sampleRate, const
             double pan = u > 1 ? ((double) i / (u - 1) - 0.5) * 1.5 : 0.0;
             pan = juce::jlimit (-1.0, 1.0, pan);
             const double x = (pan + 1.0) * 0.5, g = o.gain / std::sqrt ((double) u);
-            units.push_back ({ o.wave, std::pow (2.0, (double) o.octave), std::pow (2.0, d / 1200.0),
+            double ratio = std::pow (2.0, (double) o.octave);
+            while (ratio < 1.0 && f * ratio < 24.0) ratio *= 2.0;   // octave-down layers never drop below hearing range
+            units.push_back ({ o.wave, ratio, std::pow (2.0, d / 1200.0),
                                (float) (std::cos (x * juce::MathConstants<double>::halfPi) * g),
                                (float) (std::sin (x * juce::MathConstants<double>::halfPi) * g), 0.0 });
         }
@@ -70,16 +72,18 @@ void Voice::start (const Preset& p, int n, float velIn, double sampleRate, const
         }
     }
     const double cm = c.cutoffMul;
-    cut = juce::jmin (16000.0, P.cut * cm * (0.6 + vel * 0.6));
-    pk  = juce::jmin (18000.0, cut + P.env * cm * vel);
+    const double keyTrack = std::pow (2.0, (n - 56) / 12.0 * 0.5);   // half key tracking: high notes stay bright, low notes stay round
+    cut = juce::jmin (16000.0, P.cut * cm * (0.6 + vel * 0.6) * keyTrack);
+    pk  = juce::jmin (18000.0, cut + P.env * cm * vel * keyTrack);
     hasEnv = P.env != 0; faS = juce::jmax (1.0, P.fa * sr); fdS = juce::jmax (1.0, P.fd * sr);
     qLin = std::pow (10.0, juce::jmin (30.0, (double) P.q * c.resoMul) / 20.0);
     filtL.reset(); filtR.reset(); filtL.set (cut, qLin, sr); filtR.set (cut, qLin, sr);
     formL.assign (P.formants.size(), {}); formR.assign (P.formants.size(), {});
     for (size_t k = 0; k < P.formants.size(); ++k)
     {
-        const double ff = P.formants[k][0] * (n > 66 ? 1.08 : 1.0);
-        formL[k].set (ff, 7.0, sr); formR[k].set (ff, 7.0, sr);
+        const double fScale = juce::jmax (1.0, f * 1.25 / P.formants[0][0]);   // formants follow very high notes
+        const double ff = P.formants[k][0] * (n > 66 ? 1.08 : 1.0) * fScale;
+        formL[k].set (ff, 4.5, sr); formR[k].set (ff, 4.5, sr);
     }
     noiseBp.reset(); if (P.hasNoise) noiseBp.set (P.noiseFreq, 0.8, sr);
     hamBp.reset();   if (P.hasHammer) hamBp.set (P.hamFreq, 1.0, sr);

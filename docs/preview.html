@@ -293,7 +293,7 @@ function makeTex(m,i){const c=document.createElement('canvas');c.width=c.height=
  px.forEach((p,j)=>d.data.set([p[0],p[1],p[2],255],j*4));g.putImageData(d,0,0);
  m.cols=[sh(B,.9),sh(B,1.1),...(O?[O,sh(O,1.2)]:[sh(B,1.3)])];return c}
 MATS.forEach((m,i)=>m.tex=makeTex(m,i));
-const NORM=[1.011, 0.65, 0.919, 0.801, 1.316, 0.723, 1.218, 1.454, 1.039, 0.976, 1.355, 0.917, 0.827, 1.054, 1.638, 1.058, 0.767, 0.534, 0.625, 0.582, 0.341, 0.737, 0.894, 0.454, 0.25, 0.218, 0.186, 0.286, 0.269, 0.192, 0.331, 0.2, 0.377, 0.524, 0.398, 0.48, 0.319, 0.322, 0.453, 0.294, 0.2, 0.52, 0.958, 1.078, 0.994, 0.786, 1.021, 0.8, 1.235, 0.987, 1.538, 0.666, 1.007, 1.048, 1.768, 1.694, 1.055, 1.359, 0.913, 1.08, 1.494, 1.32, 1.439, 1.123, 1.555, 1.498, 1.344, 0.578, 0.395, 0.38, 0.591, 0.751, 0.646, 2.189, 1.851, 1.524, 1.161, 2.633, 1.117, 1.6, 1.81, 1.015, 0.811, 1.814, 1.047, 0.745, 1.831, 1.276, 0.475, 0.726, 0.454, 0.589, 0.752, 0.428, 0.867, 0.694, 0.652, 0.598, 0.709, 0.685, 1.064, 0.52, 0.755, 0.819, 1.087, 0.631, 0.745, 1.344, 0.674, 0.84, 0.665, 1.086, 0.804, 0.873, 0.872, 1.51, 1.102, 0.783, 1.118, 0.532, 0.961, 0.775, 0.675, 0.891, 0.465, 3.475, 1.19, 3.226, 1.872, 2.499, 2.374, 3.479, 1.949, 1.713, 1.168, 1.5, 0.475, 1.146, 1.116, 1.384, 0.547, 0.906, 0.495, 1.458, 1.582];
+const NORM=[1.083, 0.692, 0.937, 0.863, 1.169, 0.751, 1.093, 1.538, 1.205, 1.033, 1.169, 1.023, 0.882, 0.962, 1.938, 1.05, 0.734, 0.53, 0.601, 0.573, 0.337, 0.714, 0.923, 0.413, 0.35, 0.298, 0.208, 0.359, 0.297, 0.213, 0.382, 0.24, 0.457, 0.464, 0.383, 0.475, 0.32, 0.33, 0.393, 0.284, 0.246, 0.525, 0.961, 0.967, 1.064, 0.712, 0.967, 0.825, 1.422, 0.907, 1.621, 0.673, 1.036, 1.069, 1.537, 1.785, 1.046, 1.48, 0.922, 1.087, 1.299, 1.276, 1.332, 1.143, 1.714, 1.658, 1.193, 0.509, 0.308, 0.439, 0.491, 0.83, 0.461, 2.154, 1.918, 1.555, 1.077, 2.575, 1.142, 1.613, 1.657, 1.111, 0.785, 1.77, 1.082, 0.88, 1.487, 1.331, 0.491, 0.691, 0.465, 0.569, 0.732, 0.438, 0.959, 0.644, 0.672, 0.592, 0.717, 0.765, 1.102, 0.596, 0.827, 0.851, 1.261, 0.647, 0.77, 1.162, 0.705, 0.618, 0.666, 1.227, 0.727, 0.802, 0.838, 1.446, 0.814, 0.694, 1.207, 0.526, 1.073, 0.726, 0.672, 0.756, 0.595, 3.064, 1.047, 3.041, 1.93, 2.318, 2.291, 3.601, 1.998, 1.722, 1.062, 1.51, 0.469, 1.278, 1.119, 1.485, 0.595, 0.972, 0.549, 1.885, 1.371];
 
 const crack=(()=>{const r=rng(9),seen=new Set(),out=[],br=[];for(let b=0;b<5;b++)br.push({x:8,y:8,a:b*1.26+r()});
  for(let s=0;s<12;s++)for(const b of br){b.a+=r()-.5;b.x+=Math.cos(b.a);b.y+=Math.sin(b.a);const X=Math.round(b.x),Y=Math.round(b.y);if(X<0||Y<0||X>15||Y>15)continue;const k=X+','+Y;if(!seen.has(k)){seen.add(k);out.push([X,Y])}}return out})();
@@ -338,14 +338,14 @@ function makeVoice(n,vel,t,fromF){
  const m=MATS[cur],P=m.p,f=440*Math.pow(2,(n-69)/12),srcs=[],dets=[],fq=[],ny=A.sampleRate*.45,mo=K.motion.val(),gl=K.glide.val();
  vel=1-K.velo.val()+K.velo.val()*vel;
  const out=A.createGain();out.gain.value=0;const filt=A.createBiquadFilter();filt.type='lowpass';filt.Q.value=Math.min(30,P.q*K.reso.val());
- const cm=K.cutoff.val(),cut=Math.min(16000,P.cut*cm*(.6+vel*.6)),pk=Math.min(18000,cut+P.env*cm*vel);
+ const cm=K.cutoff.val(),kt=Math.pow(2,(n-56)/24),cut=Math.min(16000,P.cut*cm*(.6+vel*.6)*kt),pk=Math.min(18000,cut+P.env*cm*vel*kt);
  filt.frequency.setValueAtTime(cut,t);if(P.env){filt.frequency.linearRampToValueAtTime(pk,t+P.fa);filt.frequency.setTargetAtTime(cut*1.2,t+P.fa,P.fd||1.2)}
  let dest=filt;
- if(P.form){const mix=A.createGain();P.form.forEach(([ff,g])=>{const b=A.createBiquadFilter();b.type='bandpass';b.frequency.value=ff*(n>66?1.08:1);b.Q.value=7;const gg=A.createGain();gg.gain.value=g*3;mix.connect(b).connect(gg).connect(filt)});dest=mix}
+ if(P.form){const mix=A.createGain();P.form.forEach(([ff,g])=>{const b=A.createBiquadFilter();b.type='bandpass';b.frequency.value=ff*(n>66?1.08:1)*Math.max(1,f*1.25/P.form[0][0]);b.Q.value=4.5;const gg=A.createGain();gg.gain.value=g*3;mix.connect(b).connect(gg).connect(filt)});dest=mix}
  const add=(node,g,pan,to)=>{const gg=A.createGain();gg.gain.value=g;const pn=A.createStereoPanner();pn.pan.value=pan||0;node.connect(gg).connect(pn).connect(to||dest)};
  const setF=(prm,r,pd)=>{if(pd){prm.setValueAtTime(f*r*Math.pow(2,pd[0]/12),t);prm.exponentialRampToValueAtTime(f*r,t+pd[1])}
   else if(fromF&&gl>0){prm.setValueAtTime(fromF*r,t);prm.setTargetAtTime(f*r,t,gl/3)}else prm.setValueAtTime(f*r,t);fq.push([prm,r])};
- (P.osc||[]).forEach(o=>{const u=o.u||1,r=Math.pow(2,o.o||0);for(let i=0;i<u;i++){const os=A.createOscillator();os.type=o.w;setF(os.frequency,r,P.pd);
+ (P.osc||[]).forEach(o=>{const u=o.u||1;let r=Math.pow(2,o.o||0);while(r<1&&f*r<24)r*=2;for(let i=0;i<u;i++){const os=A.createOscillator();os.type=o.w;setF(os.frequency,r,P.pd);
   const d=(u>1?(i/(u-1)-.5)*2*o.sp:0)+(o.dt||0);os.detune.value=d+bendSt()*100;dets.push([os,d]);add(os,o.g/Math.sqrt(u),u>1?(i/(u-1)-.5)*1.5:0);os.start(t);srcs.push(os)}});
  if(P.fm){const c=A.createOscillator(),md=A.createOscillator(),mg=A.createGain();setF(c.frequency,1);setF(md.frequency,P.fm.r);c.detune.value=md.detune.value=bendSt()*100;dets.push([c,0],[md,0]);
   mg.gain.setValueAtTime(f*P.fm.i*(.5+vel),t);mg.gain.setTargetAtTime(f*P.fm.i*.12,t,P.fm.dec/3);md.connect(mg).connect(c.frequency);add(c,P.fm.g,0,filt);c.start(t);md.start(t);srcs.push(c,md)}
