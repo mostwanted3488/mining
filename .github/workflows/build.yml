@@ -1,0 +1,97 @@
+name: Build VST3
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-14
+            name: mac
+          - os: windows-latest
+            name: windows
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Pixel font (SIL Open Font License)
+        shell: bash
+        run: curl -fsSL -o data/PressStart2P-Regular.ttf https://raw.githubusercontent.com/google/fonts/main/ofl/pressstart2p/PressStart2P-Regular.ttf || echo "font download failed - using the fallback font"
+
+      - name: Configure (macOS, Intel + Apple Silicon)
+        if: runner.os == 'macOS'
+        run: cmake -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64"
+
+      - name: Configure (Windows)
+        if: runner.os == 'Windows'
+        run: cmake -B build -G "Visual Studio 17 2022" -A x64
+
+      - name: Build
+        run: cmake --build build --config Release --target MINING_VST3 --parallel 4
+
+      - name: Ad-hoc sign (macOS)
+        if: runner.os == 'macOS'
+        run: codesign --force --deep --sign - build/MINING_artefacts/Release/VST3/MINING.vst3
+
+      - name: Validate with pluginval
+        shell: bash
+        run: |
+          if [ "$RUNNER_OS" == "macOS" ]; then
+            curl -fsSL -o pluginval.zip https://github.com/Tracktion/pluginval/releases/latest/download/pluginval_macOS.zip
+            unzip -q pluginval.zip
+            PV=pluginval.app/Contents/MacOS/pluginval
+          else
+            curl -fsSL -o pluginval.zip https://github.com/Tracktion/pluginval/releases/latest/download/pluginval_Windows.zip
+            unzip -q pluginval.zip
+            PV=./pluginval.exe
+          fi
+          $PV --strictness-level 5 --validate-in-process --timeout-ms 300000 --output-dir pv-logs --validate build/MINING_artefacts/Release/VST3/MINING.vst3
+
+      - name: Upload validation logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pluginval-${{ matrix.name }}
+          path: pv-logs
+          if-no-files-found: ignore
+
+      - name: Package (macOS)
+        if: runner.os == 'macOS'
+        run: ditto -c -k --keepParent build/MINING_artefacts/Release/VST3/MINING.vst3 MINING-VST3-mac.zip
+
+      - name: Package (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: Compress-Archive -Path build/MINING_artefacts/Release/VST3/MINING.vst3 -DestinationPath MINING-VST3-windows.zip
+
+      - name: Upload package
+        uses: actions/upload-artifact@v4
+        with:
+          name: pkg-${{ matrix.name }}
+          path: MINING-VST3-${{ matrix.name }}.zip
+          compression-level: 0
+
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: pkg-*
+          merge-multiple: true
+      - name: Publish release (one zip per platform)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete v1.0.0 --repo "$GITHUB_REPOSITORY" --yes --cleanup-tag || true
+          gh release create v1.0.0 MINING-VST3-mac.zip MINING-VST3-windows.zip --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "MINING v1.0.0" \
+            --notes "MINING by BUYORBEALOSER - VST3 instrument (145 sounds). Mac: Intel + Apple Silicon. Windows: 64-bit. Unzip and copy MINING.vst3 to your VST3 folder."

@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MINING</title>
+<meta name="claude:search" content="Playable preview of MINING, a virtual instrument with 145 sounds (pads, pianos, electric pianos, mallets, bells, plucks, strings, choirs, brass, leads, basses, organs, winds, shimmers, drones, textures). Play it from a MIDI keyboard, the computer keyboard or the on-screen piano; each sound is a pixel-art block that a diamond pickaxe strikes on every note. Dark cave interface with a searchable preset browser, like a Zenology, Xpand or Hive style rompler.">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/press-start-2p@5.0.20/index.css">
+<style>
+:root{color-scheme:dark;--panel:#17151b;--edge:#2b2732;--ink:#eae6f0;--dim:#8d8799;--acc:#5ff0e4}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:radial-gradient(circle at 50% 40%,#1b1720,#060507 70%);color:var(--ink);font:13px/1.4 "Press Start 2P",ui-monospace,monospace;min-height:100vh;display:grid;place-items:center;overflow:hidden;user-select:none;-webkit-user-select:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+#wrap{width:960px;transform-origin:center center}
+.plug{background:var(--panel);border:3px solid #000;box-shadow:0 0 0 3px var(--edge),0 30px 80px #000c}
+button{font:inherit}
+</style>
+</head>
+<body>
+<div id="wrap">
+<div class="plug">
+<style>
+header{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:12px 18px;background:linear-gradient(#221e28,#17151b);border-bottom:3px solid #000}
+.logo{font-size:26px;letter-spacing:2px;color:var(--acc);text-shadow:3px 3px 0 #0a3a37,6px 6px 0 #000}
+.by{font-size:8px;color:var(--dim);margin-top:8px}
+.lcd{background:#06110f;border:3px solid #000;box-shadow:inset 0 0 12px #000,0 0 0 2px #3a3542;padding:9px 12px;width:430px;font-size:9px;line-height:1.9;color:var(--acc);text-shadow:0 0 6px currentColor}
+.lcd b{font-weight:400;font-size:12px;display:block;white-space:nowrap;overflow:hidden}
+.lcd small{font-size:7px;color:#7a8f8c;text-shadow:none;display:flex;justify-content:space-between}
+</style>
+<header>
+ <div><div class="logo">MINING</div><div class="by">by BUYORBEALOSER</div></div>
+ <div class="lcd"><b id="pName">—</b><span id="pDesc">—</span><small><span id="midi">MIDI: searching…</span><span id="oct">OCT 0</span></small></div>
+</header>
+<canvas id="c" width="960" height="360" style="display:block;width:960px;height:360px;cursor:crosshair;background:#000;touch-action:none"></canvas>
+<style>
+.row{display:flex;gap:14px;padding:12px 18px;background:#121016;border-top:3px solid #000;align-items:center;justify-content:space-between}
+.pick{position:relative;display:flex;gap:6px;align-items:stretch}
+.cur{display:flex;align-items:center;gap:10px;width:430px;background:#06110f;color:var(--ink);border:3px solid #000;box-shadow:0 0 0 2px #3a3542;padding:6px 12px 6px 6px;cursor:pointer;text-align:left}
+.cur i,.it i{flex:none;width:40px;height:40px;background-repeat:no-repeat;image-rendering:pixelated}
+.cur b{font-weight:400;font-size:10px;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--acc)}
+.cur small,.it small{font-size:7px;color:var(--dim)}
+.dd{position:absolute;left:0;bottom:calc(100% + 10px);width:640px;height:470px;background:#0d0c10;border:3px solid #000;box-shadow:0 0 0 3px #3a3542,0 20px 60px #000;z-index:20;display:none;flex-direction:column}
+.dd.open{display:flex}
+.dd input{font:inherit;font-size:12px;margin:10px;padding:10px 12px;background:#000;color:var(--ink);border:3px solid #3a3542;outline:none}
+.dd input:focus{border-color:var(--acc)}
+.chips{display:flex;flex-wrap:wrap;gap:5px;padding:0 10px 10px}
+.chips button{font-size:7px;padding:7px 8px;background:#1d1a22;color:var(--dim);border:2px solid #3a3542;cursor:pointer}
+.chips button.on{background:var(--acc);color:#000;border-color:var(--acc)}
+.list{flex:1;overflow-y:auto;display:grid;grid-template-columns:1fr 1fr;align-content:start;gap:3px;padding:0 10px 10px}
+.it{display:flex;align-items:center;gap:9px;padding:5px 8px 5px 5px;background:#17151b;border:2px solid transparent;cursor:pointer;content-visibility:auto;contain-intrinsic-size:auto 54px;text-align:left;color:var(--ink)}
+.it span{flex:1;min-width:0}.it span b{display:block;font-weight:400;font-size:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:6px}
+.it u{text-decoration:none;font-size:7px;color:#5d586a}
+.it.hl{border-color:#fff}.it.sel{background:#232029}.it.sel b{color:var(--acc)}
+.it[hidden],.gh[hidden]{display:none}
+.gh{grid-column:1/-1;font-size:8px;color:var(--acc);padding:12px 2px 6px;border-bottom:2px solid #2b2732;margin-bottom:3px}
+.list::-webkit-scrollbar{width:10px}.list::-webkit-scrollbar-thumb{background:#3a3542}
+.cnt{font-size:7px;color:var(--dim);padding:0 10px 8px}
+.pbtn{background:#2a2630;color:var(--ink);border:3px solid #000;box-shadow:0 0 0 2px #3a3542;padding:12px 10px;cursor:pointer;font-size:9px;min-width:44px}
+.pbtn:active{background:var(--acc);color:#000}
+.octs{display:flex;gap:10px;align-items:center;font-size:8px;color:var(--dim)}
+</style>
+<div class="row">
+ <div class="pick"><button class="pbtn" id="pPrev" aria-label="Previous preset">◀</button><button class="cur" id="cur" aria-haspopup="listbox"><i id="curI"></i><span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:7px"><b id="curN">—</b><small id="curC">—</small></span><small>▾</small></button><button class="pbtn" id="pNext" aria-label="Next preset">▶</button>
+  <div class="dd" id="dd"><input id="q" placeholder="Search a sound, block or category…" autocomplete="off"><div class="chips" id="chips"></div><div class="cnt" id="cnt"></div><div class="list" id="list" role="listbox"></div></div></div>
+ <div class="octs"><button class="pbtn" id="oDn">OCT −</button><button class="pbtn" id="oUp">OCT +</button><button class="pbtn tgl" id="monoBtn" aria-pressed="false" title="Mono legato (use with GLIDE)">MONO</button><button class="pbtn" id="panic">STOP</button></div>
+</div>
+<style>
+#kb{position:relative;height:92px;margin:0 18px 0;background:#000;border:3px solid #000;touch-action:none;cursor:pointer}
+#kb div{position:absolute;top:0;border:1px solid #000}
+#kb .w{height:100%;background:linear-gradient(#e9e4ef,#c9c3d2);border-radius:0 0 3px 3px}
+#kb .b{height:58%;background:linear-gradient(#2c2833,#0c0b0f);z-index:2;border-radius:0 0 2px 2px}
+#kb .on.w{background:var(--acc)}#kb .on.b{background:var(--acc)}
+#kb span{position:absolute;bottom:5px;left:0;right:0;text-align:center;font-size:6px;color:#6b6577}
+</style>
+<style>
+.arp{padding:10px 18px;justify-content:flex-start;gap:10px;border-top:3px solid #000}
+.arp .tag{font-size:10px;color:var(--dim);width:44px}
+.arp.live .tag{color:var(--acc);text-shadow:0 0 8px var(--acc)}
+.tgl.on{background:var(--acc);color:#000}
+.stp{font:inherit;background:#06110f;color:var(--ink);border:3px solid #000;box-shadow:0 0 0 2px #3a3542;padding:7px 10px;cursor:pointer;min-width:92px;text-align:left}
+.stp span{display:block;font-size:6px;color:var(--dim);margin-bottom:6px}.stp b{font-weight:400;font-size:10px;color:var(--acc)}
+.stp:focus-visible,.tgl:focus-visible{outline:3px solid var(--acc)}
+#arpKnobs{display:flex;gap:4px;margin-left:auto}
+</style>
+<div class="row arp" id="arpBox"><span class="tag">ARP</span><button class="pbtn tgl" id="arpOn" aria-pressed="false">ON</button><button class="pbtn tgl" id="arpLatch" aria-pressed="false">LATCH</button><button class="stp" id="st_mode" title="Click: next · Shift-click / right-click: previous"><span>MODE</span><b></b></button><button class="stp" id="st_rate" title="Click: next · Shift-click / right-click: previous"><span>RATE</span><b></b></button><button class="stp" id="st_oct" title="Click: next · Shift-click / right-click: previous"><span>OCTAVES</span><b></b></button><div id="arpKnobs"></div></div>
+<div style="background:#121016;padding:0 0 12px"><div id="kb"></div></div>
+<style>
+.knobs{display:flex;gap:6px;align-items:flex-start;justify-content:space-between;width:100%}
+.knob{width:66px;text-align:center;cursor:ns-resize;touch-action:none}
+.dial{width:46px;height:46px;margin:0 auto;border-radius:50%;background:radial-gradient(circle at 35% 30%,#4a4454,#1a171e 70%);border:3px solid #000;position:relative;box-shadow:0 0 0 2px #3a3542}
+.dial i{position:absolute;left:50%;top:4px;width:4px;height:15px;margin-left:-2px;background:var(--acc);transform-origin:50% 16px;box-shadow:0 0 6px var(--acc)}
+.knob span{display:block;font-size:8px;margin-top:8px;color:var(--dim)}
+.knob b{display:block;font-size:7px;font-weight:400;margin-top:5px;white-space:nowrap}
+.knob.sm{width:58px}.knob.sm .dial{width:34px;height:34px}.knob.sm .dial i{height:11px;transform-origin:50% 11px;top:3px}.knob.sm span{margin-top:5px;font-size:7px}
+</style>
+<style>
+.grps{gap:12px;align-items:stretch}
+.grp{flex:1;border:2px solid #2b2732;background:#0f0e12;padding:10px 6px 10px;position:relative}
+.grp h4{position:absolute;top:-7px;left:10px;margin:0;padding:0 6px;background:#121016;font-size:7px;font-weight:400;color:var(--acc)}
+.ks{display:flex;justify-content:space-around}
+</style>
+<div class="row grps"><div class="grp" id="gSound"><h4>SOUND</h4><div class="ks"></div></div><div class="grp" id="gPlay"><h4>PLAY</h4><div class="ks"></div></div><div class="grp" id="gFx"><h4>FX</h4><div class="ks"></div></div></div>
+</div>
+<p style="font-size:8px;color:var(--dim);text-align:center;margin-top:14px;line-height:2.2">Plug in a MIDI keyboard and play · Computer keys: A W S E D F T G Y H U J K (QWERTY) / Q Z S E D F T G Y H U J K (AZERTY) · Z / X (QWERTY) or W / X (AZERTY) = octave<br>← → = previous / next preset · click the preset name to browse all 145 sounds · ARP: switch ON and hold notes, LATCH keeps them running<br>MONO + GLIDE = legato slides · MOTION scales each sound's movement · drag a knob with Shift for fine control, double-click to reset</p>
+</div>
+<script>
+{
+const $=id=>document.getElementById(id);
+const cv=$('c'),x=cv.getContext('2d'),W=960,H=360;
+const rng=s=>()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const pick=(r,a)=>a[Math.floor(r()*a.length)];
+
+// ---------- textures ----------
+// ---------- bank : 145 instruments, sorted by category ----------
+const CATS={PAD:'Pads',KEYS:'Electric Pianos',PIANO:'Pianos',MALLET:'Mallets',BELL:'Bells',PLUCK:'Plucks',STRINGS:'Strings',CHOIR:'Choirs',BRASS:'Brass',LEAD:'Leads',BASS:'Basses',ORGAN:'Organs',WIND:'Winds',SHIMMER:'Shimmers',DRONE:'Drones',TEXTURE:'Textures',ARP:'Arps'};
+const VOW={a:[[700,.9],[1150,.6],[2700,.35]],o:[[500,.9],[900,.6],[2400,.3]],u:[[320,.9],[800,.5],[2250,.25]],e:[[450,.9],[1900,.5],[2600,.35]],i:[[300,.9],[2300,.45],[3000,.3]]};
+const PP=(n,t)=>Array.from({length:n},(_,k)=>[k+1,1/Math.pow(k+1,t),1/(1+.35*k)]);
+const D={
+ PAD:{osc:[{w:'sawtooth',u:3,sp:14,g:.5},{w:'sawtooth',o:-1,g:.25}],cut:1000,q:1,env:800,fa:1.2,a:.7,dc:1.5,s:.85,r:3,lfo:[.15,250],rev:.65,dly:.2,vol:.5},
+ KEYS:{fm:{r:1,i:1.3,dec:1.4,g:.55},cut:5000,q:.5,env:0,fa:.1,a:.004,dc:2.2,s:.45,r:2.2,rev:.5,dly:.3,vol:.6},
+ PIANO:{add:{p:PP(8,1.1),dec:2.5,B:.0004,ham:[2500,.15]},cut:7000,q:.5,env:0,fa:.1,a:.002,dc:3,s:1,r:.9,rev:.45,dly:.15,vol:.6},
+ MALLET:{add:{p:[[1,1,1],[3.93,.35,.3],[9.2,.12,.12]],dec:.9},cut:9000,q:.5,env:0,fa:.1,a:.002,dc:2,s:1,r:.6,rev:.5,dly:.25,vol:.6},
+ BELL:{fm:{r:3.5,i:2.4,dec:2.2,g:.45},cut:6000,q:.7,env:0,fa:.1,a:.003,dc:3,s:.3,r:3,rev:.7,dly:.3,vol:.5},
+ PLUCK:{osc:[{w:'sawtooth',u:2,sp:10,g:.5},{w:'sine',o:-1,g:.2}],cut:400,q:3,env:4500,fa:.005,fd:.25,a:.003,dc:.7,s:.05,r:1,rev:.5,dly:.45,vol:.5},
+ STRINGS:{osc:[{w:'sawtooth',u:6,sp:22,g:.55}],vib:[5,6],cut:2000,q:.5,env:1000,fa:1.2,a:.7,dc:2,s:.9,r:3,rev:.65,dly:.2,vol:.42},
+ CHOIR:{form:VOW.a,osc:[{w:'sawtooth',u:3,sp:12,g:.7}],noise:[3000,.03],vib:[5,8],cut:6000,q:.4,env:0,fa:.1,a:1,dc:2,s:.95,r:3.5,rev:.75,dly:.25,vol:.9},
+ BRASS:{osc:[{w:'sawtooth',u:3,sp:10,g:.5}],vib:[5,5],cut:500,q:1.5,env:3000,fa:.12,fd:.5,a:.06,dc:1,s:.85,r:.9,rev:.5,dly:.2,vol:.42},
+ LEAD:{osc:[{w:'sawtooth',u:2,sp:8,g:.45}],vib:[5.5,10],cut:2200,q:2,env:2000,fa:.2,fd:.5,a:.03,dc:1,s:.8,r:1,rev:.45,dly:.45,vol:.4},
+ BASS:{osc:[{w:'sine',o:-1,g:.7}],cut:500,q:1,env:600,fa:.1,fd:.4,a:.008,dc:1,s:.85,r:.6,rev:.12,dly:.03,vol:.7},
+ ORGAN:{osc:[{w:'sine',o:-1,g:.3},{w:'sine',g:.45},{w:'sine',o:1,g:.25}],cut:7000,q:.5,env:0,fa:.1,a:.02,dc:1,s:1,r:.8,rev:.5,dly:.12,vol:.5},
+ WIND:{noise:[1500,.2],osc:[{w:'sine',g:.4}],vib:[4.5,12],cut:3500,q:1,env:500,fa:.4,a:.3,dc:1,s:.9,r:2,rev:.6,dly:.3,vol:.6},
+ SHIMMER:{osc:[{w:'sawtooth',u:5,sp:16,g:.32},{w:'sine',o:1,g:.3},{w:'sine',o:2,g:.09}],cut:2800,q:.6,env:2000,fa:1.8,a:.9,dc:2,s:.9,r:5,lfo:[.12,500],rev:.88,dly:.4,vol:.5},
+ DRONE:{osc:[{w:'sawtooth',u:3,sp:10,g:.45},{w:'sawtooth',o:-1,u:2,sp:6,g:.3}],noise:[300,.05],cut:350,q:4,env:1200,fa:4,fd:3,a:2,dc:3,s:1,r:6,lfo:[.05,250],rev:.88,dly:.3,vol:.5},
+ ARP:{osc:[{w:'sawtooth',u:2,sp:10,g:.45},{w:'sine',o:-1,g:.15}],cut:600,q:2,env:4000,fa:.005,fd:.18,a:.003,dc:.5,s:.1,r:.5,rev:.5,dly:.35,vol:.5,arp:{m:'up',r:'1/16',o:2,g:.5,s:0}},
+ TEXTURE:{noise:[1500,.3],osc:[{w:'sawtooth',u:4,sp:40,g:.15}],lfo:[.4,800],cut:1500,q:6,env:1000,fa:2,a:1.2,dc:2,s:1,r:5,rev:.85,dly:.45,vol:.5}};
+const O_=(w,o)=>Object.assign({w},o||{});
+const RAW=[
+['PAD','Warm Saw Pad','Stone','solid','7d7d7d','',{}],
+['PAD','Pulse Pad','Redstone Ore','ore','7d7d7d','ff2020',{osc:[O_('square',{g:.3}),O_('square',{dt:9,g:.3}),O_('sine',{o:-1,g:.3})],cut:850,q:7,env:700,fa:.6,a:.35,r:2.2,lfo:[2.5,650],dly:.45}],
+['PAD','Hollow Square Pad','Andesite','solid','888a8a','',{osc:[O_('square',{u:2,sp:8,g:.4}),O_('sine',{o:-1,g:.3})],cut:1300,q:.8,lfo:[.1,200]}],
+['PAD','Soft Triangle Pad','Calcite','solid','e4e6e2','',{osc:[O_('triangle',{u:3,sp:10,g:.6}),O_('sine',{o:1,g:.15})],cut:4000,env:0,lfo:null,a:1}],
+['PAD','Slow Sweep Pad','Granite','solid','9a6a58','',{osc:[O_('sawtooth',{u:4,sp:12,g:.5})],cut:300,q:6,env:3500,fa:4,fd:4,a:1.2,lfo:null}],
+['PAD','Super Wide Pad','Cobalt Ore','ore','4a4a50','2848c8',{osc:[O_('sawtooth',{u:7,sp:40,g:.55})],cut:1600,env:600}],
+['PAD','Dark Analog Pad','Tuff','solid','6c6c62','',{osc:[O_('sawtooth',{u:2,sp:7,g:.45}),O_('square',{o:-1,g:.25})],cut:420,q:2,env:300,lfo:[.08,120]}],
+['PAD','Bright Poly Pad','Polished Diorite','solid','c8c8c4','',{osc:[O_('sawtooth',{u:3,sp:12,g:.4}),O_('sawtooth',{o:1,u:2,sp:8,g:.2})],cut:3500,q:.5,env:1500,fa:.6,a:.3}],
+['PAD','FM Glass Pad','Prismarine','gem','5aa898','',{osc:null,fm:{r:2,i:.6,dec:6,g:.5},cut:6000,env:0,a:1.2,lfo:null}],
+['PAD','Wobble Pad','Malachite','layer','1f7a4a','',{cut:700,q:6,lfo:[1.2,1300]}],
+['PAD','Tremolo Pad','Blue Terracotta','solid','4a3c5a','',{trem:[6,.55],cut:1800,lfo:null}],
+['PAD','Warble Pad','Moss Block','solid','5a7a30','',{osc:[O_('square',{u:2,sp:6,g:.35}),O_('triangle',{o:1,g:.2})],vib:[5,25],cut:2200,q:.6,lfo:null}],
+['PAD','Lofi Tape Pad','Clay','solid','9ea4b0','',{osc:[O_('triangle',{u:2,sp:6,g:.55}),O_('sine',{o:-1,g:.3})],vib:[.45,22],noise:[5000,.06],cut:800,q:.7,env:200,lfo:null}],
+['PAD','Octave Stack Pad','Tanzanite Ore','ore','2c2830','5a3cdc',{osc:[O_('sine',{o:-1,g:.35}),O_('sawtooth',{u:2,sp:8,g:.3}),O_('sine',{o:1,g:.25}),O_('triangle',{o:2,g:.08})],cut:2500}],
+['PAD','Power Fifth Pad','Garnet Ore','ore','4a4a50','a0142a',{osc:[O_('sawtooth',{u:2,sp:8,g:.4}),O_('sawtooth',{u:2,sp:8,dt:702,g:.3})],cut:1400}],
+['PAD','Evolving Pad','Aurora','glow','082028','60ffb0',{lfo:[.03,1400],cut:900,a:2.2,r:5}],
+['KEYS','Glass Keys','Lapis Ore','ore','7d7d7d','2850d2',{fm:{r:3,i:.9,dec:1.2,g:.5},osc:[O_('sine',{o:1,g:.15})],r:2.6}],
+['KEYS','Tine EP','Copper Ore','ore','7d7d7d','e07a50',{fm:{r:1,i:2.2,dec:.8,g:.55}}],
+['KEYS','Bell Tine EP','Silver Ore','ore','7d7d7d','d0d4dc',{fm:{r:14,i:.7,dec:.35,g:.3},osc:[O_('sine',{g:.4})]}],
+['KEYS','Reed EP','Amber Block','gem','e08a10','',{fm:{r:1,i:3.2,dec:2,g:.45},cut:1800,q:1.5}],
+['KEYS','Soft Felt EP','Birch Planks','layer','c8b478','',{fm:{r:1,i:.6,dec:1,g:.6},cut:2500}],
+['KEYS','Stereo Trem EP','Topaz Ore','ore','888a8a','ffb43a',{fm:{r:1,i:2.5,dec:1.2,g:.5},osc:[O_('triangle',{o:-1,g:.15})],trem:[2.5,.75]}],
+['KEYS','Digital EP','Exposed Copper','solid','a07a62','',{fm:{r:2,i:1.6,dec:1.5,g:.5},osc:[O_('triangle',{o:1,g:.08})]}],
+['KEYS','Dyno EP','Copper Block','solid','c06a4a','',{fm:{r:1,i:3,dec:.3,g:.55},s:.55}],
+['PIANO','Felt Piano','Bone Block','layer','e4dcc4','',{add:{p:PP(5,1.8),dec:2.2,B:.0003,ham:[800,.08]},cut:2200,r:.7}],
+['PIANO','Grand Piano','Quartz Block','solid','ece6dc','',{add:{p:PP(10,1),dec:3.5,B:.0004,ham:[3000,.12]}}],
+['PIANO','Bright Piano','Iron Block','solid','dcdcdc','',{add:{p:PP(14,.5),dec:2,B:.0005,ham:[5000,.3]},cut:10000}],
+['PIANO','Lofi Piano','Mud','solid','3c3436','',{add:{p:PP(6,1.3),dec:2,B:.0003,ham:[1500,.1]},vib:[.5,14],noise:[6000,.025],cut:2600}],
+['PIANO','Upright Piano','Oak Planks','layer','a07a48','',{add:{p:PP(8,1.1),dec:1.8,B:.0008,ham:[2200,.18]}}],
+['PIANO','Honky Piano','Spruce Planks','layer','6a4c2c','',{add:{p:PP(9,.85),dec:1.6,B:.0012,ham:[3500,.2],det:22}}],
+['PIANO','Toy Piano','Pink Terracotta','solid','a04e4e','',{add:{p:[[1,1,1],[2.9,.5,.5],[5.1,.3,.3],[8.7,.15,.2]],dec:1.2,B:0,ham:[5000,.1]}}],
+['PIANO','Dream Piano','Moonstone Ore','ore','4e4e56','dce8ff',{add:{p:PP(6,1.4),dec:4,B:.0003,ham:[900,.05]},a:.02,rev:.85,dly:.45,r:2}],
+['PIANO','Muted Piano','Mahogany Planks','layer','a06040','',{add:{p:PP(6,1.5),dec:.5,B:.0004,ham:[1800,.12]},r:.3}],
+['MALLET','Marimba','Jungle Planks','layer','b08050','',{}],
+['MALLET','Vibraphone','Platinum Ore','ore','4a4a50','e8eef2',{add:{p:[[1,1,1],[4,.3,.4],[10,.08,.2]],dec:3},trem:[5.5,.45]}],
+['MALLET','Kalimba','Turquoise Ore','ore','9a6a58','30d0c0',{add:{p:[[1,1,1],[5.95,.25,.2],[13.3,.08,.1]],dec:1.4,ham:[3000,.08]}}],
+['MALLET','Music Box','Pearl','gem','f4ece4','',{add:{p:[[2,1,1],[6,.3,.4],[11.6,.12,.2]],dec:2.2},rev:.7}],
+['MALLET','Celesta','Opal Ore','ore','ece6dc','a0e8ff',{add:{p:[[2,1,1],[4,.35,.6],[6,.15,.4],[8,.08,.3]],dec:1.6}}],
+['MALLET','Glockenspiel','Citrine Ore','ore','dbcf9c','ffd02a',{add:{p:[[4,1,1],[10.8,.4,.4],[21.4,.15,.2]],dec:1.8}}],
+['MALLET','Steel Pan','Sunstone Ore','ore','b8632e','ffb050',{add:{p:[[1,1,1],[2,.6,.7],[3,.3,.5],[1.5,.2,.6]],dec:1.5}}],
+['MALLET','Handpan','Oxidized Copper','solid','4ea88a','',{add:{p:[[1,1,1],[2,.5,.8],[2.98,.25,.6],[1.01,.6,1.1]],dec:3.5,ham:[600,.08]}}],
+['MALLET','Xylophone','Bamboo Block','layer','c0b048','',{add:{p:[[1,1,1],[3,.5,.3],[6,.2,.15]],dec:.35}}],
+['BELL','Iron Bell Pad','Iron Ore','ore','7d7d7d','d8af93',{osc:[O_('triangle',{u:2,sp:8,g:.22})]}],
+['BELL','Tubular Bell','Pyrite Ore','ore','7d7d7d','d8c040',{fm:{r:2.76,i:2.2,dec:4,g:.45},s:.15,r:5}],
+['BELL','Church Bell','Blackstone','solid','2c2830','',{fm:{r:1.2,i:4.5,dec:3,g:.45},s:.2,r:6}],
+['BELL','Glass Bell','Packed Ice','gem','7aa4f0','',{fm:{r:7,i:1.5,dec:1.5,g:.4},osc:[O_('sine',{g:.25})]}],
+['BELL','Gamelan','Infernal Quartz Ore','ore','6e2c2c','ece6dc',{fm:{r:2.4,i:3,dec:2,g:.45},s:.1,r:3.5}],
+['BELL','Crystal Bell','Black Crystal','gem','20202c','',{fm:{r:5.4,i:1,dec:3,g:.45},osc:[O_('sine',{o:1,g:.12})]}],
+['BELL','Wind Chimes','Lumen Stone','glow','8a6a30','ffe080',{fm:{r:3.2,i:1.4,dec:.8,g:.35},osc:[O_('sine',{o:2,g:.1})],s:0,r:4,rev:.85}],
+['BELL','Temple Bell','Deep Iron Ore','ore','4a4a50','d8af93',{fm:{r:1.41,i:2.5,dec:6,g:.4},osc:[O_('sine',{o:-1,g:.3})],s:.3,r:7,rev:.85}],
+['PLUCK','Saw Pluck','Deep Copper Ore','ore','4a4a50','e07a50',{}],
+['PLUCK','Square Pluck','Yellow Terracotta','solid','ba8424','',{osc:[O_('square',{g:.4}),O_('square',{o:1,g:.15})],cut:350,q:10,env:5000,fd:.08,dc:2.2,s:.4,r:1.4}],
+['PLUCK','FM Pluck','Peridot Ore','ore','888a8a','a8e030',{osc:null,fm:{r:3.5,i:4,dec:.2,g:.55},cut:6000,env:0,s:0,dc:.9}],
+['PLUCK','Harp','Cherry Planks','layer','e0a8a0','',{osc:[O_('triangle',{u:2,sp:4,g:.55}),O_('sine',{o:1,g:.15})],cut:2200,q:.5,env:4000,fd:.8,dc:2.6,r:2.6,dly:.25}],
+['PLUCK','Koto','Terracotta','solid','a05a3c','',{osc:[O_('sawtooth',{g:.35}),O_('square',{o:1,g:.1})],q:8,cut:700,env:3500,fd:.15,pd:[1,.08],vib:[6,18],dc:1.6,s:.05}],
+['PLUCK','Pizzicato','Dirt','solid','866043','',{osc:[O_('sawtooth',{u:3,sp:12,o:-1,g:.45})],cut:250,q:1,env:1500,fd:.1,dc:.25,r:.35,dly:.15}],
+['PLUCK','House Pluck','Sulfur Ore','ore','6e2c2c','f0e040',{osc:[O_('sawtooth',{u:5,sp:24,g:.45}),O_('sawtooth',{o:1,u:2,sp:10,g:.15})],cut:900,q:1,env:7000,fd:.35,dc:1.2,s:.2,dly:.5}],
+['PLUCK','Lofi Pluck','Pink Coral','solid','d04080','',{osc:[O_('triangle',{g:.5}),O_('sine',{o:1,g:.12})],vib:[.6,22],noise:[4000,.11],cut:1100,q:.5,env:400,fd:.3,dc:.55,s:0,rev:.6,trem:[4,.3]}],
+['PLUCK','Bubble Pluck','Yellow Coral','solid','d8c030','',{osc:[O_('sine',{g:.6})],pd:[12,.06],cut:3000,env:0,dc:.4}],
+['STRINGS','Golden Strings','Gold Ore','ore','7d7d7d','fcee4b',{osc:[O_('sawtooth',{u:7,sp:24,g:.55})]}],
+['STRINGS','Cello Section','Deep Gold Ore','ore','4a4a50','fcee4b',{osc:[O_('sawtooth',{u:4,sp:14,o:-1,g:.55})],cut:900,a:.9}],
+['STRINGS','Violin Section','Red Sandstone','layer','b8632e','',{osc:[O_('sawtooth',{u:5,sp:16,o:1,g:.45})],cut:3500,vib:[5.5,14]}],
+['STRINGS','Chamber Strings','Ruby Block','gem','c8102e','',{osc:[O_('sawtooth',{u:3,sp:7,g:.55})],cut:2400,vib:[5,9]}],
+['STRINGS','Tape Strings','Brown Terracotta','solid','6a4430','',{vib:[.5,16],cut:1300,noise:[5500,.025]}],
+['STRINGS','80s Synth Strings','Sunlit Crystal','gem','ffc040','',{osc:[O_('sawtooth',{u:2,sp:12,g:.5})],trem:[.6,.2],cut:2800,vib:null,a:.4}],
+['STRINGS','Tremolo Strings','Mesa Stone','layer','c07040','',{trem:[9,.6]}],
+['STRINGS','Octave Strings','Gold Block','gem','f8d838','',{osc:[O_('sawtooth',{u:4,sp:18,o:-1,g:.3}),O_('sawtooth',{u:4,sp:18,g:.3}),O_('sawtooth',{u:3,sp:14,o:1,g:.2})],cut:2600}],
+['CHOIR','Airy Choir Ah','Emerald Ore','ore','7d7d7d','3ce66e',{}],
+['CHOIR','Choir Ooh','Jade Ore','ore','c8c8c4','3caa6e',{form:VOW.u}],
+['CHOIR','Choir Eeh','Snow Block','solid','f0f4f8','',{form:VOW.i}],
+['CHOIR','Choir Oh','Deep Emerald Ore','ore','4a4a50','3ce66e',{form:VOW.o}],
+['CHOIR','Male Choir','Crying Obsidian','ore','1c1428','a040ff',{osc:[O_('sawtooth',{u:3,sp:12,o:-1,g:.7})]}],
+['CHOIR','Female Choir','Nacre','gem','e8dcf0','',{form:VOW.e,osc:[O_('sawtooth',{u:3,sp:10,o:1,g:.6})]}],
+['CHOIR','Whisper Choir','Emerald Block','gem','2ad060','',{osc:[O_('sawtooth',{u:2,sp:8,g:.15})],noise:[2000,.25]}],
+['BRASS','Synth Brass','Redstone Block','gem','b01208','',{}],
+['BRASS','Horn Section','Weathered Copper','solid','6c9878','',{osc:[O_('sawtooth',{u:3,sp:8,g:.4}),O_('sawtooth',{o:-1,g:.25})],cut:350,env:1500,fa:.25,fd:1}],
+['BRASS','Soft Horns','Orange Terracotta','solid','a05a2c','',{osc:[O_('triangle',{u:2,sp:6,g:.5}),O_('sawtooth',{g:.15})],cut:600,env:1200,fa:.3}],
+['BRASS','Brass Stab','Red Coral','solid','c02830','',{s:.15,dc:.3,r:.4,env:5000,fa:.03,fd:.2}],
+['BRASS','Trumpet Lead','Amber Ore','ore','7d7d7d','e08a10',{osc:[O_('sawtooth',{g:.45}),O_('square',{g:.12})],vib:[5.5,12],cut:800,env:2500,a:.04}],
+['BRASS','80s Brass','Infernal Gold Ore','ore','6e2c2c','fcee4b',{osc:[O_('sawtooth',{u:2,sp:14,g:.45}),O_('square',{o:-1,g:.15})],cut:700,env:3500,fa:.08,fd:.3,dly:.35}],
+['LEAD','Saw Lead','Ruby Ore','ore','7d7d7d','e0163c',{}],
+['LEAD','Square Lead','Titanium Ore','ore','888a8a','a8b0c0',{osc:[O_('square',{u:2,sp:6,g:.4})]}],
+['LEAD','Sine Lead','Sea Lantern','glow','a8c8c0','e8fff8',{osc:[O_('sine',{g:.6}),O_('triangle',{o:1,g:.1})],cut:8000,env:0,vib:[5,14]}],
+['LEAD','Fifth Lead','Tourmaline Ore','ore','2c2830','ff4aa0',{osc:[O_('sawtooth',{g:.4}),O_('sawtooth',{dt:702,g:.3})]}],
+['LEAD','FM Lead','Magma Block','glow','3a1008','ff7a10',{osc:null,fm:{r:1,i:1.8,dec:8,g:.5},cut:5000,env:0}],
+['LEAD','Whistle Lead','Salt Ore','ore','c8c8c4','ffffff',{osc:[O_('sine',{o:1,g:.6})],noise:[4000,.04],vib:[5.5,18],cut:9000,env:0,a:.08}],
+['LEAD','Resonant Lead','Dead Star','glow','0c0c14','fff0a0',{osc:[O_('sawtooth',{u:2,sp:5,g:.45})],cut:900,q:9,env:3000,fa:.3,fd:.8}],
+['LEAD','Chip Lead','Crimson Stone','solid','7a1e28','',{osc:[O_('square',{g:.35})],vib:[7,25],cut:9000,env:0,rev:.3,a:.005}],
+['BASS','Sub Bass','Coal Block','solid','1a1a1a','',{}],
+['BASS','Reese Bass','Onyx Ore','ore','4a4a50','0c0c10',{osc:[O_('sawtooth',{o:-1,u:2,sp:22,g:.45}),O_('sine',{o:-1,g:.35})],cut:600,lfo:[.3,250]}],
+['BASS','Square Bass','Slate','layer','4a4a50','',{osc:[O_('square',{o:-1,g:.35}),O_('sine',{o:-1,g:.4})],cut:700}],
+['BASS','FM Bass','Hematite Ore','ore','4a4a50','7a2828',{osc:[O_('sine',{o:-1,g:.4})],fm:{r:1,i:2,dec:.3,g:.35},cut:2000}],
+['BASS','Pluck Bass','Basalt','layer','4e4e56','',{osc:[O_('sawtooth',{o:-1,g:.45}),O_('sine',{o:-1,g:.4})],cut:200,env:2500,fd:.15,s:.3,dc:.5}],
+['BASS','808 Bass','Ebony Planks','layer','3a2818','',{osc:[O_('sine',{o:-1,g:.85})],pd:[12,.05],s:.6,dc:1.5,r:.5,cut:4000,env:0}],
+['BASS','Acid Bass','Lava','glow','a03008','ffd040',{osc:[O_('sawtooth',{o:-1,g:.5})],cut:250,q:14,env:3000,fd:.18,s:.5}],
+['BASS','Wobble Bass','Dark Prismarine','layer','335b4b','',{osc:[O_('sawtooth',{o:-1,u:2,sp:10,g:.5}),O_('sine',{o:-1,g:.3})],cut:300,q:6,lfo:[2,900]}],
+['BASS','Warm Analog Bass','Packed Mud','solid','8c6a50','',{osc:[O_('sawtooth',{o:-1,g:.35}),O_('square',{o:-1,dt:7,g:.3})],cut:450,q:1.5,env:800}],
+['ORGAN','Drawbar Organ','Diorite','solid','b8b8b4','',{osc:[O_('sine',{o:-1,g:.35}),O_('sine',{g:.4}),O_('sine',{o:1,g:.3}),O_('sine',{dt:1902,g:.15}),O_('sine',{o:2,g:.1})],trem:[6.5,.2]}],
+['ORGAN','Jazz Organ','Acacia Planks','layer','a8582c','',{osc:[O_('sine',{o:-1,g:.4}),O_('sine',{g:.4}),O_('sine',{dt:1902,g:.25})],trem:[7,.35],r:.3}],
+['ORGAN','Church Organ','White Terracotta','solid','d2b2a2','',{osc:[O_('sine',{o:-1,g:.3}),O_('square',{g:.12}),O_('sine',{o:1,g:.25}),O_('sine',{o:2,g:.12})],a:.25,r:2.5,rev:.85}],
+['ORGAN','Reed Organ','Green Terracotta','solid','4c5228','',{osc:[O_('square',{g:.25}),O_('triangle',{o:1,g:.15})],cut:2200,q:1}],
+['ORGAN','Lofi Organ','Gravel','solid','837e7c','',{vib:[.5,15],noise:[5000,.03],cut:2400}],
+['ORGAN','Pipe Flute Organ','Smooth Quartz','solid','f2eee6','',{osc:[O_('sine',{g:.5}),O_('sine',{o:1,g:.1})],noise:[2500,.06],a:.08}],
+['WIND','Flute','Aquamarine Ore','ore','c8c8c4','7ce0e8',{}],
+['WIND','Pan Flute','Sandstone','layer','dbcf9c','',{noise:[1200,.35],osc:[O_('triangle',{g:.35})],vib:[4.5,6],a:.12}],
+['WIND','Ocarina','Jade Block','gem','2f9a60','',{noise:null,osc:[O_('sine',{g:.6})],vib:[5,8],a:.06,cut:6000}],
+['WIND','Shakuhachi','Dark Oak Planks','layer','4a3420','',{noise:[2800,.3],osc:[O_('sine',{g:.35}),O_('triangle',{o:1,g:.06})],vib:[4,20],a:.25}],
+['WIND','Breath Pad','Frost','gem','c8e4ff','',{noise:[1800,.4],osc:[O_('sine',{u:3,sp:8,g:.25})],vib:null,a:.8,r:3}],
+['WIND','Bottle Blow','Blue Ice','gem','74a8fc','',{noise:[600,.35],osc:[O_('sine',{g:.5})],vib:[3,6],cut:1500}],
+['SHIMMER','Crystal Shimmer','Diamond Ore','ore','7d7d7d','64f0e6',{}],
+['SHIMMER','Ice Shimmer','Ice','gem','8fb4f5','',{osc:[O_('sine',{o:1,g:.4}),O_('sine',{o:2,g:.2}),O_('triangle',{u:3,sp:10,g:.2})],cut:9000,env:0}],
+['SHIMMER','Starlight','Nebula','glow','1a0c30','ff70d0',{osc:[O_('sine',{o:2,g:.25}),O_('sine',{o:1,g:.25}),O_('sawtooth',{u:3,sp:14,g:.15})],trem:[9,.5]}],
+['SHIMMER','Halo','Amethyst Block','gem','8a5ac8','',{osc:[O_('triangle',{u:5,sp:14,g:.45}),O_('triangle',{o:1,u:3,sp:10,g:.25})],cut:5000,env:0}],
+['SHIMMER','Crystal Rain','Opal Block','gem','c8ecff','',{osc:[O_('sine',{o:1,g:.25})],fm:{r:4,i:.6,dec:4,g:.35},trem:[11,.6]}],
+['SHIMMER','Frost Air','Astral Stone','solid','dedd9e','',{noise:[7000,.15],osc:[O_('sine',{o:1,g:.3}),O_('sine',{o:2,g:.15})],env:0,cut:9000}],
+['SHIMMER','Prism','Diamond Block','gem','62ece0','',{osc:[O_('sawtooth',{u:3,sp:12,g:.3}),O_('sawtooth',{u:3,sp:12,o:1,dt:702,g:.2})]}],
+['SHIMMER','Deep Shimmer','Deep Diamond Ore','ore','4a4a50','64f0e6',{osc:[O_('sawtooth',{u:4,sp:16,o:-1,g:.3}),O_('sine',{o:1,g:.3}),O_('sine',{o:2,g:.1})],cut:1800}],
+['SHIMMER','Sapphire Glow','Sapphire Ore','ore','7d7d7d','2a5aff',{osc:[O_('square',{u:3,sp:12,g:.25}),O_('sine',{o:1,g:.35})],cut:2200,lfo:[.25,900]}],
+['SHIMMER','Pearl Mist','Pink Crystal','gem','f0a0c8','',{osc:[O_('triangle',{u:3,sp:8,g:.3}),O_('sine',{o:2,g:.15})],noise:[5000,.05],vib:[4,10],cut:6000,env:0}],
+['DRONE','Deep Drone','Coal Ore','ore','7d7d7d','1c1c1e',{osc:[O_('triangle',{g:.5}),O_('sine',{o:-1,g:.55}),O_('sawtooth',{u:2,sp:9,g:.12})],noise:[700,.05],cut:520,q:2.5,env:500,fa:2.5,a:1.4,dc:2,r:4,lfo:[.07,220],rev:.6,dly:.1,vol:.55}],
+['DRONE','Abyss','Obsidian','glow','1c1428','6e46aa',{}],
+['DRONE','Low Rumble','Deep Coal Ore','ore','4a4a50','141414',{osc:[O_('sine',{o:-1,g:.6})],noise:[150,.35],cut:300,q:1}],
+['DRONE','Dark Choir Drone','Ancient Debris','layer','5a4038','',{form:VOW.o,osc:[O_('sawtooth',{u:3,sp:10,o:-1,g:.7})],noise:null,cut:1500,vol:.9}],
+['DRONE','Metal Drone','Infernal Rock','solid','6e2c2c','',{osc:null,fm:{r:1.41,i:1.2,dec:20,g:.5},cut:2000,q:2,env:0,noise:null}],
+['DRONE','Sub Drone','Abyss Stone','glow','02040c','3060ff',{osc:[O_('sine',{o:-1,g:.6}),O_('triangle',{g:.3})],noise:null,cut:900,q:.5,env:300}],
+['DRONE','Wind Drone','Ash Block','solid','5c5c5c','',{osc:null,noise:[500,.6],lfo:[.12,350],q:2,cut:500}],
+['DRONE','Tension Drone','Fossil Ore','ore','dbcf9c','f4f0e0',{osc:[O_('sawtooth',{u:2,sp:6,g:.35}),O_('sawtooth',{dt:100,g:.25}),O_('sawtooth',{o:-1,dt:-600,g:.2})]}],
+['TEXTURE','Rain Texture','Sponge','solid','c8c040','',{noise:[4000,.35],osc:[O_('sine',{o:1,g:.08})],trem:[14,.7],lfo:null,cut:6000,q:.5}],
+['TEXTURE','Underwater','Blue Coral','solid','3050d8','',{noise:[400,.3],osc:[O_('triangle',{u:3,sp:30,g:.2})],lfo:[.15,500],cut:700,q:3}],
+['TEXTURE','Static Field','Meteorite Ore','ore','2c2830','ff6a20',{noise:[7000,.25],osc:[O_('square',{u:2,sp:60,g:.1})],lfo:[3,2000],cut:5000,q:2}],
+['TEXTURE','Cave Wind','Sand','solid','dbcf9c','',{noise:[900,.5],osc:null,lfo:[.2,600],cut:900,q:5}],
+['TEXTURE','Granular Haze','Mist Stone','solid','9aa4ac','',{osc:[O_('sawtooth',{u:4,sp:45,g:.2})],noise:[2500,.15],trem:[17,.8],cut:2000}],
+['TEXTURE','Radio Ghost','Red Sand','solid','b8632e','',{noise:[1500,.2],osc:[O_('sawtooth',{g:.2})],vib:[.3,60],cut:1500,q:9,lfo:[.5,400]}],
+['ARP','Classic Up Arp','Clockwork Block','gem','b0b4bc','',{}],
+['ARP','Trance Gate Arp','Circuit Ore','ore','2c2830','30ff90',{osc:[O_('sawtooth',{u:5,sp:22,g:.45})],cut:900,env:5000,fd:.12,arp:{m:'updown',r:'1/16',o:3,g:.4,s:0}}],
+['ARP','Bell Arp','Signal Stone','glow','1c2030','9fd0ff',{osc:null,fm:{r:3.5,i:2,dec:.6,g:.45},cut:7000,env:0,dc:.8,s:0,r:1,arp:{m:'up',r:'1/8',o:2,g:.6,s:0}}],
+['ARP','Lofi Keys Arp','Ticking Ore','ore','7d7d7d','c08a50',{osc:null,fm:{r:1,i:1.2,dec:1,g:.55},vib:[.5,14],noise:[5000,.04],cut:2500,env:0,dc:1,s:.2,r:.6,arp:{m:'played',r:'1/8T',o:1,g:.7,s:.35}}],
+['ARP','Crystal Rain Arp','Pulse Crystal','gem','a8f0ff','',{osc:[O_('sine',{o:1,g:.45}),O_('triangle',{g:.2})],cut:9000,env:0,dc:.4,s:0,r:1.2,rev:.8,arp:{m:'random',r:'1/16',o:3,g:.5,s:0}}],
+['ARP','Bass Arp','Metronome Stone','solid','3a3440','',{osc:[O_('sawtooth',{o:-1,g:.45}),O_('sine',{o:-1,g:.4})],cut:250,env:2200,fd:.12,dc:.3,s:.2,r:.15,rev:.1,dly:.05,arp:{m:'up',r:'1/16',o:1,g:.6,s:.15}}],
+['ARP','Chord Stabs','Gear Block','layer','8a7050','',{osc:[O_('sawtooth',{u:3,sp:12,g:.45}),O_('square',{o:-1,g:.15})],cut:700,env:4000,fd:.15,dc:.3,s:.1,r:.3,arp:{m:'chord',r:'1/8',o:1,g:.35,s:.2}}],
+['ARP','Marimba Arp','Rhythm Quartz','gem','f0d8c0','',{osc:null,add:{p:[[1,1,1],[3.93,.35,.3],[9.2,.12,.12]],dec:.7},cut:9000,env:0,dc:2,s:1,r:.5,arp:{m:'updown',r:'1/16T',o:2,g:.8,s:0}}],
+['ARP','Dark Pulse Arp','Relay Crystal','gem','40205a','',{osc:[O_('square',{g:.35}),O_('square',{dt:7,g:.25})],cut:500,q:6,env:2500,fd:.15,arp:{m:'down',r:'1/16',o:2,g:.45,s:0}}],
+['ARP','Kalimba Cascade','Copper Circuit','ore','4a4a50','e07a50',{osc:null,add:{p:[[1,1,1],[5.95,.25,.2],[13.3,.08,.1]],dec:1.2,ham:[3000,.08]},cut:9000,env:0,dc:2,s:1,r:.7,rev:.7,arp:{m:'down',r:'1/16T',o:3,g:.8,s:0}}],
+['ARP','Rush 32nds','Beacon Ore','ore','7d7d7d','fff7a0',{osc:[O_('sine',{g:.4}),O_('sawtooth',{g:.15})],cut:3000,env:3000,fd:.05,dc:.2,s:0,r:.1,arp:{m:'up',r:'1/32',o:2,g:.5,s:0}}],
+['ARP','Dreamy Pad Arp','Tempo Geode','gem','b090e0','',{osc:[O_('triangle',{u:3,sp:12,g:.5}),O_('sine',{o:1,g:.15})],cut:3000,env:600,fa:.05,fd:.6,a:.05,dc:1.2,s:.4,r:2,rev:.9,dly:.45,arp:{m:'updown',r:'1/8',o:2,g:.9,s:0}}]];
+const hx=h=>[0,2,4].map(i=>parseInt(h.substr(i,2),16)),sh=(c,f)=>c.map(v=>Math.max(0,Math.min(255,Math.round(v*f))));
+const MATS=RAW.map(([cat,snd,block,pat,base,ore,o],k)=>{const r=rng(500+k*17),p=Object.assign({},D[cat],o);const gl=ore?hx(ore):sh(hx(base),1.35);
+ return{cat,snd,block,n:block.toUpperCase(),pat,base,ore,p,glow:(c=>{const l=.2126*c[0]+.7152*c[1]+.0722*c[2];if(l>=150)return c;const k=(150-l)/(255-l);return c.map(v=>Math.round(v+(255-v)*k))})(gl),hard:pat==='gem'?12+Math.floor(r()*7):5+Math.floor(r()*10)}});
+function makeTex(m,i){const c=document.createElement('canvas');c.width=c.height=16;const g=c.getContext('2d'),d=g.createImageData(16,16),r=rng(1000+i*31),B=hx(m.base),O=m.ore?hx(m.ore):null,px=[],bw=2+i%3;
+ for(let y=0;y<16;y++)for(let X=0;X<16;X++){let f=.86+r()*.28;
+  if(m.pat==='layer')f*=Math.floor(y/bw)%2?.86:1.06;
+  if(m.pat==='gem'){f=.95+r()*.12;if((X+y)%6===0||(X-y+16)%9===0)f=1.3;if(!X||!y||X===15||y===15)f=.7}
+  if(m.pat==='glow')f*=.8;
+  px.push(sh(B,f))}
+ if(O){const n=m.pat==='glow'?9:5,len=m.pat==='glow'?4:5,sv=[.8,1,1.2];for(let k=0;k<n;k++){let cx=1+Math.floor(r()*14),cy=1+Math.floor(r()*14);for(let s=0;s<len;s++){px[cy*16+cx]=sh(O,pick(r,sv));cx=Math.max(0,Math.min(15,cx+Math.round(r()*2-1)));cy=Math.max(0,Math.min(15,cy+Math.round(r()*2-1)))}}}
+ px.forEach((p,j)=>d.data.set([p[0],p[1],p[2],255],j*4));g.putImageData(d,0,0);
+ m.cols=[sh(B,.9),sh(B,1.1),...(O?[O,sh(O,1.2)]:[sh(B,1.3)])];return c}
+MATS.forEach((m,i)=>m.tex=makeTex(m,i));
+const NORM=[1.011, 0.65, 0.919, 0.801, 1.316, 0.723, 1.218, 1.454, 1.039, 0.976, 1.355, 0.917, 0.827, 1.054, 1.638, 1.058, 0.767, 0.534, 0.625, 0.582, 0.341, 0.737, 0.894, 0.454, 0.25, 0.218, 0.186, 0.286, 0.269, 0.192, 0.331, 0.2, 0.377, 0.524, 0.398, 0.48, 0.319, 0.322, 0.453, 0.294, 0.2, 0.52, 0.958, 1.078, 0.994, 0.786, 1.021, 0.8, 1.235, 0.987, 1.538, 0.666, 1.007, 1.048, 1.768, 1.694, 1.055, 1.359, 0.913, 1.08, 1.494, 1.32, 1.439, 1.123, 1.555, 1.498, 1.344, 0.578, 0.395, 0.38, 0.591, 0.751, 0.646, 2.189, 1.851, 1.524, 1.161, 2.633, 1.117, 1.6, 1.81, 1.015, 0.811, 1.814, 1.047, 0.745, 1.831, 1.276, 0.475, 0.726, 0.454, 0.589, 0.752, 0.428, 0.867, 0.694, 0.652, 0.598, 0.709, 0.685, 1.064, 0.52, 0.755, 0.819, 1.087, 0.631, 0.745, 1.344, 0.674, 0.84, 0.665, 1.086, 0.804, 0.873, 0.872, 1.51, 1.102, 0.783, 1.118, 0.532, 0.961, 0.775, 0.675, 0.891, 0.465, 3.475, 1.19, 3.226, 1.872, 2.499, 2.374, 3.479, 1.949, 1.713, 1.168, 1.5, 0.475, 1.146, 1.116, 1.384, 0.547, 0.906, 0.495, 1.458, 1.582];
+
+const crack=(()=>{const r=rng(9),seen=new Set(),out=[],br=[];for(let b=0;b<5;b++)br.push({x:8,y:8,a:b*1.26+r()});
+ for(let s=0;s<12;s++)for(const b of br){b.a+=r()-.5;b.x+=Math.cos(b.a);b.y+=Math.sin(b.a);const X=Math.round(b.x),Y=Math.round(b.y);if(X<0||Y<0||X>15||Y>15)continue;const k=X+','+Y;if(!seen.has(k)){seen.add(k);out.push([X,Y])}}return out})();
+const face=document.createElement('canvas');face.width=face.height=16;const fg=face.getContext('2d');
+function buildFace(m,st){fg.clearRect(0,0,16,16);fg.drawImage(m.tex,0,0);if(st>0){const n=Math.ceil(crack.length*st/10);fg.fillStyle='rgba(0,0,0,.78)';for(let i=0;i<n;i++)fg.fillRect(crack[i][0],crack[i][1],1,1)}}
+function cube(g,img,cx,cy,S){const w=S*.866;g.imageSmoothingEnabled=false;
+ for(const[ox,oy,ux,uy,vx,vy,sh]of[[cx-w,cy-S/2,w,-S/2,w,S/2,0],[cx-w,cy-S/2,w,S/2,0,S,.28],[cx,cy,w,-S/2,0,S,.5]]){g.save();g.setTransform(ux/16,uy/16,vx/16,vy/16,ox,oy);g.drawImage(img,0,0);if(sh){g.fillStyle=`rgba(0,0,0,${sh})`;g.fillRect(0,0,16,16)}g.restore()}
+ g.save();g.strokeStyle='rgba(0,0,0,.5)';g.lineWidth=2;g.beginPath();g.moveTo(cx,cy-S);g.lineTo(cx+w,cy-S/2);g.lineTo(cx+w,cy+S/2);g.lineTo(cx,cy+S);g.lineTo(cx-w,cy+S/2);g.lineTo(cx-w,cy-S/2);g.closePath();g.moveTo(cx,cy);g.lineTo(cx,cy+S);g.moveTo(cx,cy);g.lineTo(cx-w,cy-S/2);g.moveTo(cx,cy);g.lineTo(cx+w,cy-S/2);g.stroke();g.restore()}
+const pickCv=(()=>{const c=document.createElement('canvas');c.width=c.height=16;const g=c.getContext('2d'),M=[];
+ for(let y=0;y<16;y++){M[y]=[];for(let X=0;X<16;X++){const dx=X+.5-3,dy=y+.5-13,r=Math.hypot(dx,dy),a=Math.atan2(dy,dx)*180/Math.PI;let v=0;
+  if(r>9.6&&r<12.4&&a>-92&&a<2)v=r>11.3?3:r>10.4?2:1;const t=(dx-dy)/Math.SQRT2,n=(dx+dy)/Math.SQRT2;if(!v&&t>-1&&t<11.2&&Math.abs(n)<1.1)v=n>0?4:5;M[y][X]=v}}
+ const col={1:'#1a8c86',2:'#3fd8cf',3:'#b8fff8',4:'#5c3a1e',5:'#8a5a2e'};
+ for(let y=0;y<16;y++)for(let X=0;X<16;X++){const v=M[y][X];if(v){g.fillStyle=col[v];g.fillRect(X,y,1,1)}else if([[1,0],[-1,0],[0,1],[0,-1]].some(([a,b])=>M[y+b]&&M[y+b][X+a])){g.fillStyle='#0b0b10';g.fillRect(X,y,1,1)}}return c})();
+const wall=document.createElement('canvas');wall.width=W;wall.height=H;{const w=wall.getContext('2d');w.imageSmoothingEnabled=false;for(let y=0;y<H;y+=64)for(let X=0;X<W;X+=64)w.drawImage(MATS[0].tex,X,y,64,64);
+ const gr=w.createRadialGradient(440,200,40,440,200,560);gr.addColorStop(0,'rgba(20,14,10,.6)');gr.addColorStop(.45,'rgba(6,4,6,.88)');gr.addColorStop(1,'rgba(0,0,0,.97)');w.fillStyle=gr;w.fillRect(0,0,W,H)}
+
+// ---------- audio engine ----------
+let A=null,noiseB,vBus,fxIn,revSend,dlySend,dlyNode,chorWet,master,an,anBuf;
+const voices=new Map();let sustain=false,held=new Set(),mod=0,bendN=0,offline=false;
+function build(C){A=C;
+ noiseB=A.createBuffer(1,A.sampleRate*2,A.sampleRate);const nd=noiseB.getChannelData(0);for(let i=0;i<nd.length;i++)nd[i]=Math.random()*2-1;
+ const comp=A.createDynamicsCompressor();comp.threshold.value=-18;comp.ratio.value=3;comp.attack.value=.02;comp.release.value=.3;
+ const lim=A.createDynamicsCompressor();lim.threshold.value=-2;lim.ratio.value=20;lim.attack.value=.002;lim.release.value=.1;
+ master=A.createGain();an=A.createAnalyser();an.fftSize=1024;anBuf=new Float32Array(1024);master.connect(comp).connect(lim);lim.connect(A.destination);lim.connect(an);
+ vBus=A.createGain();fxIn=A.createGain();
+ const mL=A.createDelay(.1),mR=A.createDelay(.1),pL=A.createStereoPanner(),pR=A.createStereoPanner();pL.pan.value=-1;pR.pan.value=1;
+ mL.delayTime.value=.012;mR.delayTime.value=.018;[[mL,.31],[mR,.43]].forEach(([d,f])=>{const l=A.createOscillator(),g=A.createGain();l.frequency.value=f;g.gain.value=.004;l.connect(g).connect(d.delayTime);l.start()});
+ chorWet=A.createGain();vBus.connect(fxIn);vBus.connect(mL).connect(pL).connect(chorWet);vBus.connect(mR).connect(pR).connect(chorWet);chorWet.connect(fxIn);
+ fxIn.connect(master);
+ const L=A.sampleRate*5.5,ir=A.createBuffer(2,L,A.sampleRate),pre=A.sampleRate*.025;for(let ch=0;ch<2;ch++){const d=ir.getChannelData(ch);let y=0;for(let i=0;i<L;i++){y=y*.55+(Math.random()*2-1)*.45;d[i]=i<pre?0:y*Math.pow(1-(i-pre)/(L-pre),2.6)}}
+ const conv=A.createConvolver();conv.buffer=ir;const rlp=A.createBiquadFilter();rlp.type='lowpass';rlp.frequency.value=6000;const rhp=A.createBiquadFilter();rhp.type='highpass';rhp.frequency.value=180;
+ revSend=A.createGain();fxIn.connect(revSend).connect(rhp).connect(conv).connect(rlp).connect(master);
+ dlySend=A.createGain();const dl=A.createDelay(2),fb=A.createGain(),dlp=A.createBiquadFilter(),dp=A.createStereoPanner();dlyNode=dl;fb.gain.value=.4;dlp.type='lowpass';dlp.frequency.value=2800;dp.pan.value=.35;
+ fxIn.connect(dlySend).connect(dl).connect(dlp).connect(fb).connect(dl);dlp.connect(dp).connect(master);dlp.connect(revSend);
+ apply()}
+function audio(){if(offline)return;if(A){if(A.state==='suspended')A.resume();return}build(new (window.AudioContext||window.webkitAudioContext)());startArp()}
+function apply(){if(!A||!K.vol)return;const P=MATS[cur].p,t=A.currentTime;master.gain.setTargetAtTime(K.vol.val()*.9,t,.05);revSend.gain.setTargetAtTime(K.space.val()*P.rev*1.6,t,.1);
+ dlySend.gain.setTargetAtTime(P.dly*K.delay.val(),t,.1);chorWet.gain.setTargetAtTime(K.chorus.val()*.9,t,.05);if(K.bpm)dlyNode.delayTime.setTargetAtTime(Math.min(1.9,60/K.bpm.val()*.75),t,.05)}
+const bendSt=()=>bendN*(K.bend?K.bend.val():2);
+// one synth voice; t = start time (scheduled), fromF = glide start frequency
+function makeVoice(n,vel,t,fromF){
+ const m=MATS[cur],P=m.p,f=440*Math.pow(2,(n-69)/12),srcs=[],dets=[],fq=[],ny=A.sampleRate*.45,mo=K.motion.val(),gl=K.glide.val();
+ vel=1-K.velo.val()+K.velo.val()*vel;
+ const out=A.createGain();out.gain.value=0;const filt=A.createBiquadFilter();filt.type='lowpass';filt.Q.value=Math.min(30,P.q*K.reso.val());
+ const cm=K.cutoff.val(),cut=Math.min(16000,P.cut*cm*(.6+vel*.6)),pk=Math.min(18000,cut+P.env*cm*vel);
+ filt.frequency.setValueAtTime(cut,t);if(P.env){filt.frequency.linearRampToValueAtTime(pk,t+P.fa);filt.frequency.setTargetAtTime(cut*1.2,t+P.fa,P.fd||1.2)}
+ let dest=filt;
+ if(P.form){const mix=A.createGain();P.form.forEach(([ff,g])=>{const b=A.createBiquadFilter();b.type='bandpass';b.frequency.value=ff*(n>66?1.08:1);b.Q.value=7;const gg=A.createGain();gg.gain.value=g*3;mix.connect(b).connect(gg).connect(filt)});dest=mix}
+ const add=(node,g,pan,to)=>{const gg=A.createGain();gg.gain.value=g;const pn=A.createStereoPanner();pn.pan.value=pan||0;node.connect(gg).connect(pn).connect(to||dest)};
+ const setF=(prm,r,pd)=>{if(pd){prm.setValueAtTime(f*r*Math.pow(2,pd[0]/12),t);prm.exponentialRampToValueAtTime(f*r,t+pd[1])}
+  else if(fromF&&gl>0){prm.setValueAtTime(fromF*r,t);prm.setTargetAtTime(f*r,t,gl/3)}else prm.setValueAtTime(f*r,t);fq.push([prm,r])};
+ (P.osc||[]).forEach(o=>{const u=o.u||1,r=Math.pow(2,o.o||0);for(let i=0;i<u;i++){const os=A.createOscillator();os.type=o.w;setF(os.frequency,r,P.pd);
+  const d=(u>1?(i/(u-1)-.5)*2*o.sp:0)+(o.dt||0);os.detune.value=d+bendSt()*100;dets.push([os,d]);add(os,o.g/Math.sqrt(u),u>1?(i/(u-1)-.5)*1.5:0);os.start(t);srcs.push(os)}});
+ if(P.fm){const c=A.createOscillator(),md=A.createOscillator(),mg=A.createGain();setF(c.frequency,1);setF(md.frequency,P.fm.r);c.detune.value=md.detune.value=bendSt()*100;dets.push([c,0],[md,0]);
+  mg.gain.setValueAtTime(f*P.fm.i*(.5+vel),t);mg.gain.setTargetAtTime(f*P.fm.i*.12,t,P.fm.dec/3);md.connect(mg).connect(c.frequency);add(c,P.fm.g,0,filt);c.start(t);md.start(t);srcs.push(c,md)}
+ if(P.add){const Q=P.add,kt=Math.pow(262/f,.35);Q.p.forEach(([r,g,dm])=>{const rr=r*Math.sqrt(1+(Q.B||0)*r*r);if(f*rr>ny)return;
+   [0,Q.det||0].forEach((dt,j)=>{if(j&&!dt)return;const o=A.createOscillator(),gg=A.createGain();setF(o.frequency,rr);o.detune.value=dt+bendSt()*100;dets.push([o,dt]);
+    const amp=g*(j?.6:1)*(.55+vel*.45);gg.gain.setValueAtTime(0,t);gg.gain.linearRampToValueAtTime(amp,t+.002);gg.gain.setTargetAtTime(0,t+.002,Math.max(.03,Q.dec*dm*kt)/3);
+    o.connect(gg).connect(filt);o.start(t);srcs.push(o)})});
+  if(Q.ham){const s=A.createBufferSource();s.buffer=noiseB;const b=A.createBiquadFilter();b.type='bandpass';b.frequency.value=Q.ham[0];b.Q.value=1;const g=A.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(Q.ham[1]*vel,t+.001);g.gain.setTargetAtTime(0,t+.001,.012);s.connect(b).connect(g).connect(filt);s.start(t,Math.random());s.stop(t+.2)}}
+ if(P.noise){const s=A.createBufferSource();s.buffer=noiseB;s.loop=true;const b=A.createBiquadFilter();b.type='bandpass';b.frequency.value=P.noise[0];b.Q.value=.8;const g=A.createGain();g.gain.value=P.noise[1];s.connect(b).connect(g).connect(filt);s.start(t,Math.random());srcs.push(s)}
+ if(P.lfo&&mo>0){const l=A.createOscillator(),g=A.createGain();l.frequency.value=P.lfo[0]*(.5+mo*.5)*(1+mod*3);g.gain.value=P.lfo[1]*mo*(1+mod*2);l.connect(g).connect(filt.frequency);l.start(t);srcs.push(l)}
+ if(P.vib||mod>0){const vb=P.vib||[5.5,0],l=A.createOscillator(),g=A.createGain();l.frequency.value=vb[0];g.gain.value=vb[1]*mo+mod*25;l.connect(g);dets.forEach(([o])=>g.connect(o.detune));l.start(t);srcs.push(l)}
+ let last=filt;if(P.trem&&mo>0){const dp=Math.min(1,P.trem[1]*mo),tg=A.createGain();tg.gain.value=1-dp/2;const l=A.createOscillator(),g=A.createGain();l.frequency.value=P.trem[0];g.gain.value=dp/2;l.connect(g).connect(tg.gain);l.start(t);srcs.push(l);filt.connect(tg);last=tg}
+ last.connect(out).connect(vBus);
+ const a=Math.max(.004,P.a*K.attack.val()),pkg=P.vol*NORM[cur]*(.35+vel*.65);out.gain.setValueAtTime(0,t);out.gain.linearRampToValueAtTime(pkg,t+a);out.gain.setTargetAtTime(pkg*P.s,t+a,P.dc/3);
+ return{n,f,out,srcs,dets,fq,t0:t+a,R:Math.max(.05,P.r*K.release.val())}}
+function release(v,fast,when){const now=A.currentTime,R=fast||v.R;let t=when||now;
+ if(!when){v.out.gain.cancelScheduledValues(t);v.out.gain.setValueAtTime(v.out.gain.value,t)}else t=Math.max(t,v.t0+.002);
+ v.out.gain.setTargetAtTime(0,t,R/6);const end=t+R*1.5+.05;v.end=end;v.srcs.forEach(s=>{try{s.stop(end)}catch(e){}});if(!offline)setTimeout(()=>{try{v.out.disconnect()}catch(e){}},(end-now+.3)*1000)}
+// direct (poly) note
+function noteOn(n,vel=.8){audio();if(voices.has(n)){release(voices.get(n),.06);voices.delete(n)}
+ if(voices.size>=16){const [k,v]=voices.entries().next().value;release(v,.06);voices.delete(k)}
+ const v=makeVoice(n,vel,A.currentTime+.005);voices.set(n,v);keyVis(n,true);strike()}
+function noteOff(n){keyVis(n,false);if(sustain)return;const v=voices.get(n);if(v&&A){release(v);voices.delete(n)}}
+function glideTo(v,n){const f=440*Math.pow(2,(n-69)/12),t=A.currentTime,g=Math.max(.008,K.glide.val()/3);v.fq.forEach(([p,r])=>{p.cancelScheduledValues(t);p.setTargetAtTime(f*r,t,g)});v.f=f;v.n=n}
+// ---------- mono / arp routing (all inputs go through inOn / inOff) ----------
+let mono=false,monoStack=[],lastF=0;
+const ARP={on:false,latch:false,m:'up',r:'1/16',o:2,notes:[],phys:new Set(),vel:.8,step:0,next:0,voices:[]};
+const RATES={'1/4':1,'1/8':.5,'1/8T':1/3,'1/16':.25,'1/16T':1/6,'1/32':.125},MODES=['up','down','updown','random','played','chord'];
+function inOn(n,vel=.8){audio();held.add(n);keyVis(n,true);
+ if(ARP.on){if(ARP.latch&&ARP.phys.size===0)ARP.notes=[];ARP.phys.add(n);if(!ARP.notes.includes(n))ARP.notes.push(n);ARP.vel=vel;return}
+ if(mono){monoStack=monoStack.filter(x=>x!==n);monoStack.push(n);const v=voices.get('mono');
+  if(v&&v.alive){glideTo(v,n);strike()}else{const nv=makeVoice(n,vel,A.currentTime+.005,lastF||null);nv.alive=true;voices.set('mono',nv);strike()}
+  lastF=440*Math.pow(2,(n-69)/12);return}
+ noteOn(n,vel)}
+function inOff(n){held.delete(n);keyVis(n,false);
+ if(ARP.on){ARP.phys.delete(n);if(!ARP.latch)ARP.notes=ARP.notes.filter(x=>x!==n);return}
+ if(mono){monoStack=monoStack.filter(x=>x!==n);const v=voices.get('mono');if(!v)return;
+  if(monoStack.length){if(v.n!==monoStack[monoStack.length-1]){glideTo(v,monoStack[monoStack.length-1]);lastF=v.f}}
+  else if(!sustain){release(v);v.alive=false;voices.delete('mono')}return}
+ noteOff(n)}
+function setSustain(on){sustain=on;if(!on){for(const [n,v] of [...voices]){if(n==='mono'){if(!monoStack.length){release(v);v.alive=false;voices.delete(n)}}else if(!held.has(n)){release(v);voices.delete(n)}}}}
+function arpStopVoices(){if(A)ARP.voices.forEach(v=>release(v,.05));ARP.voices=[]}
+function panic(){if(A)for(const v of voices.values())release(v,.05);voices.clear();held.clear();monoStack=[];ARP.notes=[];ARP.phys.clear();arpStopVoices();document.querySelectorAll('#kb .on').forEach(k=>k.classList.remove('on'))}
+function setBend(b){bendN=b;if(!A)return;const st=bendSt();for(const v of [...voices.values(),...ARP.voices])v.dets.forEach(([o,d])=>o.detune.setTargetAtTime(d+st*100,A.currentTime,.01))}
+let arpTimer=null;
+function arpSeq(){const s=[...ARP.notes].sort((a,b)=>a-b),base=ARP.m==='played'?[...ARP.notes]:s,ex=[];
+ for(let o=0;o<ARP.o;o++)base.forEach(n=>ex.push(n+12*o));
+ if(ARP.m==='down')ex.reverse();if(ARP.m==='updown'&&ex.length>2)return ex.concat(ex.slice(1,-1).reverse());return ex}
+function startArp(){if(arpTimer)return;arpTimer=setInterval(()=>{if(!A||offline)return;const now=A.currentTime;
+ ARP.voices=ARP.voices.filter(v=>!(v.end<now));if(!ARP.on||!ARP.notes.length){ARP.next=now+.03;ARP.step=0;return}
+ const dur=60/K.bpm.val()*RATES[ARP.r];if(ARP.next<now-.2)ARP.next=now+.02;
+ while(ARP.next<now+.12){const st=ARP.step,t=ARP.next+(st%2?K.swing.val()*dur*.5:0),acc=st%4===0?1:.82;let ns;
+  if(ARP.m==='chord'){const c=Math.floor(st)%ARP.o;ns=ARP.notes.map(n=>n+12*c)}else{const seq=arpSeq();ns=[ARP.m==='random'?seq[Math.floor(Math.random()*seq.length)]:seq[st%seq.length]]}
+  ns.forEach(n=>{const v=makeVoice(n,ARP.vel*acc,t);release(v,null,t+Math.max(.02,dur*K.gate.val()));ARP.voices.push(v)});
+  while(ARP.voices.length>14){release(ARP.voices.shift(),.04)}
+  setTimeout(strike,Math.max(0,(t-now)*1000));ARP.step++;ARP.next+=dur}},25)}
+// offline render used to check every preset (levels, silence, NaN)
+window.__render=async(i,notes,hold,dur,useNorm)=>{const save=[A,noiseB,vBus,fxIn,revSend,dlySend,dlyNode,chorWet,master,an,anBuf,cur],sv=new Map(voices);voices.clear();offline=true;
+ const sr=44100,C=new OfflineAudioContext(2,Math.round(sr*dur),sr);cur=i;build(C);const nv=NORM[i];if(!useNorm)NORM[i]=1;
+ notes.forEach(n=>noteOn(n,.8));C.suspend(hold).then(()=>{notes.forEach(n=>noteOff(n));C.resume()});
+ const buf=await C.startRendering();NORM[i]=nv;[A,noiseB,vBus,fxIn,revSend,dlySend,dlyNode,chorWet,master,an,anBuf,cur]=save;voices.clear();sv.forEach((v,k)=>voices.set(k,v));offline=false;
+ const L=buf.getChannelData(0),R=buf.getChannelData(1),o=new Int16Array(L.length);let bad=0;for(let k=0;k<L.length;k++){const s=(L[k]+R[k])/2;if(!isFinite(s))bad++;o[k]=Math.max(-32767,Math.min(32767,Math.round((isFinite(s)?s:0)*32767)))}
+ let b='';const u8=new Uint8Array(o.buffer);for(let k=0;k<u8.length;k+=8192)b+=String.fromCharCode.apply(null,u8.subarray(k,k+8192));return{bad,data:btoa(b)}};
+window.__count=()=>MATS.length;window.__export=()=>{const px=c=>{const d=c.getContext('2d').getImageData(0,0,16,16).data;return Array.from(d)};return JSON.stringify({cats:CATS,norm:NORM,crack,pick:px(pickCv),mats:MATS.map(m=>({cat:m.cat,snd:m.snd,block:m.block,hard:m.hard,glow:m.glow,cols:m.cols,p:m.p,tex:px(m.tex)}))})};window.__dbg=()=>({on:ARP.on,notes:ARP.notes.slice(),av:ARP.voices.length,v:voices.size,mono,st:ARP.step});
+// ---------- MIDI + computer keyboard ----------
+function midiMsg(e){const[s,a,b]=e.data,c=s&0xf0;audio();
+ if(c===0x90&&b>0)inOn(a,b/127);else if(c===0x80||c===0x90)inOff(a);
+ else if(c===0xB0){if(a===64)setSustain(b>=64);if(a===1)mod=b/127;if(a===120||a===123)panic()}
+ else if(c===0xE0)setBend(((b<<7|a)-8192)/8192)}
+try{if(navigator.requestMIDIAccess)navigator.requestMIDIAccess().then(acc=>{const bind=()=>{const ns=[];acc.inputs.forEach(i=>{i.onmidimessage=midiMsg;ns.push(i.name)});$('midi').textContent=ns.length?'MIDI: '+ns[0].slice(0,22):'MIDI: no keyboard found'};bind();acc.onstatechange=bind},()=>{$('midi').textContent='MIDI blocked here'});else $('midi').textContent='MIDI not available in this browser'}catch(e){$('midi').textContent='MIDI blocked here'}
+let oct=0;const base=()=>48+oct*12;
+function setOct(d){oct=Math.max(-2,Math.min(3,oct+d));$('oct').textContent='OCT '+(oct>0?'+':'')+oct+' · C'+(3+oct);buildKb()}
+const KM={KeyA:0,KeyW:1,KeyS:2,KeyE:3,KeyD:4,KeyF:5,KeyT:6,KeyG:7,KeyY:8,KeyH:9,KeyU:10,KeyJ:11,KeyK:12,KeyO:13,KeyL:14,KeyP:15,Semicolon:16};
+const kHeld={};
+addEventListener('keydown',e=>{if(e.repeat||e.metaKey||e.ctrlKey)return;if(e.code in KM){const n=base()+12+KM[e.code];kHeld[e.code]=n;inOn(n,.75);e.preventDefault()}
+ else if(e.code==='KeyZ')setOct(-1);else if(e.code==='KeyX')setOct(1);else if(e.code==='ArrowLeft')sel(cur-1);else if(e.code==='ArrowRight')sel(cur+1)});
+addEventListener('keyup',e=>{if(kHeld[e.code]!=null){inOff(kHeld[e.code]);delete kHeld[e.code]}});
+addEventListener('blur',()=>{for(const c in kHeld){inOff(kHeld[c]);delete kHeld[c]}});
+// on-screen piano
+const kb=$('kb');let kbKeys={};
+function buildKb(){kb.innerHTML='';kbKeys={};const b=base(),whites=[];for(let i=0;i<=24;i++){if(![1,3,6,8,10].includes(i%12))whites.push(i)}const ww=100/whites.length;
+ whites.forEach((i,k)=>{const d=document.createElement('div');d.className='w';d.style.left=k*ww+'%';d.style.width=ww+'%';if(i%12===0)d.innerHTML='<span>C'+((b+i)/12-1)+'</span>';d.dataset.n=b+i;kb.appendChild(d);kbKeys[b+i]=d});
+ for(let i=0;i<24;i++)if([1,3,6,8,10].includes(i%12)){const k=whites.indexOf(i-1),d=document.createElement('div');d.className='b';d.style.left=(k+1)*ww-ww*.3+'%';d.style.width=ww*.6+'%';d.dataset.n=b+i;kb.appendChild(d);kbKeys[b+i]=d}
+ voices.forEach((v,n)=>keyVis(n,true))}
+function keyVis(n,on){const k=kbKeys[n];if(k)k.classList.toggle('on',on)}
+let kbNote=null;
+const kbAt=e=>{const el=document.elementFromPoint(e.clientX,e.clientY);return el&&el.dataset&&el.dataset.n?+el.dataset.n:(el&&el.parentNode&&el.parentNode.dataset&&el.parentNode.dataset.n?+el.parentNode.dataset.n:null)};
+kb.addEventListener('pointerdown',e=>{kb.setPointerCapture(e.pointerId);const n=kbAt(e);if(n!=null){kbNote=n;const r=e.target.getBoundingClientRect();inOn(n,Math.min(1,.45+.55*(e.clientY-r.top)/r.height))}});
+kb.addEventListener('pointermove',e=>{if(kbNote==null)return;const n=kbAt(e);if(n!=null&&n!==kbNote){inOff(kbNote);kbNote=n;inOn(n,.7)}});
+const kbUp=()=>{if(kbNote!=null){inOff(kbNote);kbNote=null}};kb.addEventListener('pointerup',kbUp);kb.addEventListener('pointercancel',kbUp);
+$('oDn').onclick=()=>setOct(-1);$('oUp').onclick=()=>setOct(1);$('panic').onclick=panic;
+
+// ---------- controls ----------
+const K={};
+const pct=v=>Math.round(v*100)+'%',mul=f=>v=>'x'+f(v).toFixed(2);
+const BENDS=[1,2,3,5,7,12,24];
+function knob(parent,id,lab,def,map,fmt,small){const el=document.createElement('div');el.className='knob'+(small?' sm':'');el.title=lab+' (drag up/down, double-click to reset)';
+ el.innerHTML=`<div class="dial"><i></i></div><span>${lab}</span><b></b>`;parent.appendChild(el);
+ const k={v:def,val:()=>map(k.v)};K[id]=k;const draw=()=>{el.querySelector('i').style.transform=`rotate(${-135+k.v*270}deg)`;el.querySelector('b').textContent=fmt(k.v);apply()};k.draw=draw;draw();
+ let y0=0,v0=0;el.addEventListener('pointerdown',e=>{el.setPointerCapture(e.pointerId);y0=e.clientY;v0=k.v});
+ el.addEventListener('pointermove',e=>{if(!el.hasPointerCapture(e.pointerId))return;k.v=Math.max(0,Math.min(1,v0+(y0-e.clientY)/(e.shiftKey?600:180)));draw()});
+ el.addEventListener('dblclick',()=>{k.v=def;draw()})}
+const G=id=>$(id).querySelector('.ks');
+const am=v=>Math.pow(2,v*4-1.6);
+knob(G('gSound'),'attack','ATTACK',.4,am,mul(am));
+knob(G('gSound'),'release','RELEASE',.4,am,mul(am));
+knob(G('gSound'),'cutoff','CUTOFF',.5,v=>Math.pow(2,v*4-2),pct);
+knob(G('gSound'),'reso','RESO',.5,v=>Math.pow(2,v*3-1.5),mul(v=>Math.pow(2,v*3-1.5)));
+knob(G('gPlay'),'motion','MOTION',.5,v=>v*2,pct);
+knob(G('gPlay'),'glide','GLIDE',0,v=>v*v*1.2,v=>v<.01?'OFF':Math.round(v*v*1200)+' ms');
+knob(G('gPlay'),'bend','BEND',1/6,v=>BENDS[Math.round(v*6)],v=>'±'+BENDS[Math.round(v*6)]+' st');
+knob(G('gPlay'),'velo','VELOCITY',.7,v=>v,pct);
+knob(G('gFx'),'chorus','CHORUS',.45,v=>v,pct);
+knob(G('gFx'),'delay','DELAY',.5,v=>v*2,pct);
+knob(G('gFx'),'space','SPACE',.6,v=>v,pct);
+knob(G('gFx'),'vol','VOLUME',.75,v=>v,pct);
+const ak=$('arpKnobs');
+knob(ak,'gate','GATE',.55,v=>.05+v*.95,v=>Math.round((.05+v*.95)*100)+'%',1);
+knob(ak,'swing','SWING',0,v=>v*.6,v=>Math.round(v*60)+'%',1);
+knob(ak,'bpm','BPM',(120-60)/140,v=>Math.round(60+v*140),v=>Math.round(60+v*140)+'',1);
+// arp + mono switches
+const tg=(id,on)=>{$(id).classList.toggle('on',on);$(id).setAttribute('aria-pressed',on)};
+const STEP={mode:{list:MODES,lab:{up:'UP',down:'DOWN',updown:'UP/DN',random:'RANDOM',played:'PLAYED',chord:'CHORD'},key:'m'},rate:{list:Object.keys(RATES),key:'r'},oct:{list:[1,2,3,4],key:'o'}};
+function drawArp(){tg('arpOn',ARP.on);tg('arpLatch',ARP.latch);$('arpBox').classList.toggle('live',ARP.on);
+ for(const k in STEP){const s=STEP[k],v=ARP[s.key];$('st_'+k).querySelector('b').textContent=s.lab?s.lab[v]:String(v)}}
+function setArpOn(on){ARP.on=on;if(!on){ARP.notes=[];ARP.phys.clear();arpStopVoices()}else{if(A)panicVoicesOnly();[...held].forEach(n=>{ARP.phys.add(n);ARP.notes.push(n)})}drawArp()}
+function panicVoicesOnly(){for(const v of voices.values())release(v,.05);voices.clear();monoStack=[]}
+$('arpOn').onclick=()=>{audio();setArpOn(!ARP.on)};
+$('arpLatch').onclick=()=>{ARP.latch=!ARP.latch;if(!ARP.latch)ARP.notes=ARP.notes.filter(n=>ARP.phys.has(n));drawArp()};
+for(const k in STEP){const b=$('st_'+k),s=STEP[k];const go=d=>{const i=s.list.indexOf(ARP[s.key]);ARP[s.key]=s.list[(i+d+s.list.length)%s.list.length];drawArp()};
+ b.onclick=e=>go(e.shiftKey?-1:1);b.oncontextmenu=e=>{e.preventDefault();go(-1)}}
+$('monoBtn').onclick=()=>{mono=!mono;if(A)panicVoicesOnly();tg('monoBtn',mono)};
+function loadArp(p){if(p.arp){const was=ARP.on;Object.assign(ARP,{m:p.arp.m,r:p.arp.r,o:p.arp.o});K.gate.v=(p.arp.g-.05)/.95;K.gate.draw();K.swing.v=(p.arp.s||0)/.6;K.swing.draw();if(!was)setArpOn(true);else drawArp();ARP.fromPreset=true}
+ else if(ARP.fromPreset){ARP.fromPreset=false;setArpOn(false)}}
+drawArp();
+
+// ---------- presets: browser ----------
+let cur=0,hits=0,stage=-1,pop=1,respawn=0;
+MATS.forEach(m=>m.count=0);
+// one sprite sheet for every icon in the list
+const COLS=16,IS=40,sheet=document.createElement('canvas');sheet.width=COLS*IS;sheet.height=Math.ceil(MATS.length/COLS)*IS;{const g=sheet.getContext('2d');MATS.forEach((m,i)=>cube(g,m.tex,(i%COLS)*IS+20,Math.floor(i/COLS)*IS+20,18))}
+const SURL=sheet.toDataURL();const icon=(el,i)=>{el.style.backgroundImage=`url(${SURL})`;el.style.backgroundPosition=`-${(i%COLS)*IS}px -${Math.floor(i/COLS)*IS}px`};
+const list=$('list'),dd=$('dd'),q=$('q'),chips=$('chips');let fcat='ALL',hl=-1,vis=[];
+list.innerHTML=MATS.map((m,i)=>(i===0||MATS[i-1].cat!==m.cat?`<div class="gh" data-c="${m.cat}">${CATS[m.cat]}</div>`:'')+`<button class="it" data-i="${i}" role="option"><i></i><span><b>${m.snd}</b><small>${m.block} · ${CATS[m.cat]}</small></span><u>${String(i+1).padStart(3,'0')}</u></button>`).join('');
+const items=[...list.querySelectorAll('.it')],heads=[...list.querySelectorAll('.gh')];items.forEach((el,i)=>{icon(el.querySelector('i'),i);el.dataset.k=(MATS[i].snd+' '+MATS[i].block+' '+CATS[MATS[i].cat]+' '+MATS[i].cat).normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase()});
+chips.innerHTML=[['ALL','All'],...Object.entries(CATS)].map(([k,v])=>`<button data-c="${k}">${v} <span style="opacity:.6">${k==='ALL'?MATS.length:MATS.filter(m=>m.cat===k).length}</span></button>`).join('');
+const norm=t=>t.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().trim();
+function filter(){const t=norm(q.value);vis=[];items.forEach((el,i)=>{const ok=(fcat==='ALL'||MATS[i].cat===fcat)&&(!t||el.dataset.k.includes(t));el.hidden=!ok;if(ok)vis.push(i)});
+ heads.forEach(h=>h.hidden=!vis.some(i=>MATS[i].cat===h.dataset.c));[...chips.children].forEach(c=>c.classList.toggle('on',c.dataset.c===fcat));$('cnt').textContent=vis.length+' instrument'+(vis.length>1?'s':'');setHl(vis.includes(cur)?vis.indexOf(cur):0)}
+function setHl(k){items.forEach(el=>el.classList.remove('hl'));hl=Math.max(0,Math.min(vis.length-1,k));const el=items[vis[hl]];if(el){el.classList.add('hl');el.scrollIntoView({block:'nearest'})}}
+function openDD(o){dd.classList.toggle('open',o);if(o){filter();setTimeout(()=>{q.focus();q.select()},0)}}
+$('cur').onclick=()=>openDD(!dd.classList.contains('open'));
+chips.onclick=e=>{const b=e.target.closest('button');if(!b)return;fcat=b.dataset.c;filter();q.focus()};
+list.onclick=e=>{const b=e.target.closest('.it');if(b){sel(+b.dataset.i);openDD(false)}};
+q.oninput=filter;
+q.onkeydown=e=>{e.stopPropagation();if(e.key==='ArrowDown'){setHl(hl+2);e.preventDefault()}else if(e.key==='ArrowUp'){setHl(hl-2);e.preventDefault()}else if(e.key==='ArrowRight'&&!q.value){setHl(hl+1);e.preventDefault()}else if(e.key==='ArrowLeft'&&!q.value){setHl(hl-1);e.preventDefault()}
+ else if(e.key==='Enter'&&vis.length){sel(vis[hl]);openDD(false)}else if(e.key==='Escape')openDD(false)};
+q.onkeyup=e=>e.stopPropagation();
+addEventListener('pointerdown',e=>{if(dd.classList.contains('open')&&!e.target.closest('.pick'))openDD(false)});
+$('pPrev').onclick=()=>sel(cur-1);$('pNext').onclick=()=>sel(cur+1);
+function sel(i){cur=(i+MATS.length)%MATS.length;const m=MATS[cur];items.forEach((el,j)=>el.classList.toggle('sel',j===cur));hits=0;stage=-1;pop=0;
+ $('pName').textContent=String(cur+1).padStart(3,'0')+' · '+m.snd.toUpperCase();$('pDesc').textContent=m.block+' · '+CATS[m.cat];
+ icon($('curI'),cur);$('curN').textContent=m.snd;$('curC').textContent=m.block+' · '+String(cur+1).padStart(3,'0')+' / '+MATS.length;
+ document.documentElement.style.setProperty('--acc',`rgb(${m.glow})`);apply();loadArp(m.p)}
+
+// ---------- mining scene ----------
+const CX=410,CY=175,S=96,Wc=S*.866;
+const HIT={x:CX+.5*Wc,y:CY+.02*S};           // impact point on the right face
+const PS=11,TIP=[-(14-2.6)*PS,(13-13.4)*PS];  // pickaxe tip in its own frame
+const AH=.38,AR=1.18;                         // impact / rest angles
+const rot=(p,a)=>[p[0]*Math.cos(a)-p[1]*Math.sin(a),p[0]*Math.sin(a)+p[1]*Math.cos(a)];
+const HAND_HIT=(()=>{const r=rot(TIP,AH);return[HIT.x-r[0],HIT.y-r[1]]})(),HAND_REST=[HAND_HIT[0]+55,HAND_HIT[1]-25];
+let stick=0,lift=1,shake=0,hold=false,phase=0,glow=0;const parts=[],floats=[],motes=[];
+for(let i=0;i<40;i++)motes.push({x:Math.random()*W,y:Math.random()*H,v:6+Math.random()*14,s:Math.random()*2+1,o:Math.random()*6});
+function burst(n,m,spd){for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2,v=spd*(.4+Math.random());parts.push({x:HIT.x+Math.random()*16-8,y:HIT.y+Math.random()*16-8,vx:Math.cos(a)*v+2,vy:Math.sin(a)*v-3,l:1,c:pick(Math.random,m.cols),s:3+Math.random()*6})}}
+function strike(){lift=0;stick=.07;shake=5;const m=MATS[cur];if(respawn>0)return;hits++;burst(5,m,4);
+ if(hits>=m.hard){burst(34,m,7);m.count++;floats.push({t:'+1 '+m.n,y:CY-S-10,l:1});hits=0;respawn=.25;pop=0}}
+let chord=[];
+cv.addEventListener('pointerdown',e=>{if(e.button!==0)return;audio();cv.setPointerCapture(e.pointerId);hold=true;phase=.5;const b=base()+12;chord=[b,b+7,b+14,b+16];chord.forEach(n=>inOn(n,.65));phase=.5});
+const up=()=>{if(!hold)return;hold=false;chord.forEach(inOff);chord=[]};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+cv.addEventListener('contextmenu',e=>e.preventDefault());
+cv.addEventListener('wheel',e=>{e.preventDefault();sel(cur+(e.deltaY>0?1:-1))},{passive:false});
+let last=performance.now();sel(MATS.findIndex(m=>m.snd==='Crystal Shimmer'));setOct(0);
+function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;const m=MATS[cur];
+ if(respawn>0)respawn-=dt;else pop=Math.min(1,pop+dt*6);
+ if(hold){const b=phase;phase+=dt*2.6;if(phase>=1){phase-=1}if(b<.5&&phase>=.5){strike();lift=0}}
+ if(stick>0){stick-=dt;lift=0}else lift+=(1-lift)*Math.min(1,dt*6);if(location.hash==='#hit')lift=0;
+ if(hold){const pl=1-Math.pow(Math.sin(Math.PI*phase),1.3);lift=Math.min(lift,pl)}
+ const st=Math.min(9,Math.floor(hits/m.hard*10));if(st!==stage){stage=st;buildFace(m,st)}
+ let lvl=0;if(an){an.getFloatTimeDomainData(anBuf);let s=0;for(let i=0;i<anBuf.length;i+=4)s+=anBuf[i]*anBuf[i];lvl=Math.sqrt(s/(anBuf.length/4))}glow+=(Math.min(1,lvl*4)-glow)*.12;
+ x.setTransform(1,0,0,1,0,0);x.imageSmoothingEnabled=false;x.drawImage(wall,0,0);
+ const gc=m.glow,gr=x.createRadialGradient(CX,CY,10,CX,CY,220+glow*160);gr.addColorStop(0,`rgba(${gc},${.18+glow*.35})`);gr.addColorStop(1,`rgba(${gc},0)`);x.fillStyle=gr;x.fillRect(0,0,W,H);
+ for(const p of motes){p.y-=p.v*dt*(1+glow*3);p.x+=Math.sin(now/1500+p.o)*.3;if(p.y<-5){p.y=H+5;p.x=Math.random()*W}x.fillStyle=`rgba(${gc},${.25+glow*.5})`;x.fillRect(p.x,p.y,p.s,p.s)}
+ x.fillStyle='rgba(0,0,0,.55)';x.beginPath();x.ellipse(CX,CY+S+14,S*1.05,16,0,0,Math.PI*2);x.fill();
+ shake*=.78;const sx=(Math.random()-.5)*shake,sy=(Math.random()-.5)*shake;
+ if(respawn<=0){const sc=.6+.4*(1-Math.pow(1-pop,3));cube(x,face,CX+sx,CY+sy+(1-sc)*S,S*sc)}
+ for(let i=parts.length-1;i>=0;i--){const p=parts[i];p.vy+=.35;p.x+=p.vx;p.y+=p.vy;p.l-=dt*1.4;if(p.y>CY+S+14){p.y=CY+S+14;p.vy*=-.3;p.vx*=.6}if(p.l<=0){parts.splice(i,1);continue}x.globalAlpha=Math.min(1,p.l*2);x.fillStyle=`rgb(${p.c})`;x.fillRect(p.x,p.y,p.s,p.s);x.globalAlpha=1}
+ x.font='13px "Press Start 2P",monospace';x.textAlign='center';
+ for(let i=floats.length-1;i>=0;i--){const f=floats[i];f.y-=dt*40;f.l-=dt*.9;if(f.l<=0){floats.splice(i,1);continue}x.globalAlpha=Math.min(1,f.l*2);x.fillStyle='#000';x.fillText(f.t,CX+2,f.y+2);x.fillStyle='#fff';x.fillText(f.t,CX,f.y);x.globalAlpha=1}
+ if(hits>0){const w=150;x.fillStyle='#000';x.fillRect(CX-w/2-3,CY+S+34,w+6,12);x.fillStyle=`rgb(${gc})`;x.fillRect(CX-w/2,CY+S+37,w*hits/m.hard,6)}
+ // arm + pickaxe: the tip lands exactly on HIT at impact
+ const idle=Math.sin(now/900)*.03*lift,ang=AH+(AR-AH)*lift+idle,hand=[HAND_HIT[0]+(HAND_REST[0]-HAND_HIT[0])*lift,HAND_HIT[1]+(HAND_REST[1]-HAND_HIT[1])*lift];
+ const bob=Math.sin(now/700)*6*lift;x.save();x.translate(hand[0],hand[1]+bob);x.rotate(ang);x.scale(-PS,PS);x.translate(-2.6,-13.4);x.imageSmoothingEnabled=false;x.drawImage(pickCv,0,0);x.restore();
+ if(lift<.15&&respawn<=0){x.fillStyle=`rgba(255,255,255,${.6*(1-lift/.15)})`;for(let i=0;i<5;i++){const a=i*1.25+now/200;x.fillRect(HIT.x+Math.cos(a)*14,HIT.y+Math.sin(a)*14,3,3)}}
+ if(!A){x.font='9px "Press Start 2P",monospace';x.fillStyle='rgba(255,255,255,.75)';x.textAlign='left';x.fillText('CLICK ONCE TO ENABLE SOUND',20,H-18)}
+ requestAnimationFrame(frame)}
+requestAnimationFrame(frame);
+addEventListener('pointerdown',()=>audio(),{once:true});
+const wrap=$('wrap');function fit(){const s=Math.min(1,(innerWidth-20)/972,(innerHeight-20)/(wrap.offsetHeight+70));wrap.style.transform=`scale(${s})`}addEventListener('resize',fit);fit();
+}
+</script>
+</body>
+</html>
