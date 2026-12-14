@@ -5,10 +5,46 @@
 int main (int argc, char** argv)
 {
     juce::ignoreUnused (argc, argv);
-    const double sr = 44100; const int block = 256;
+    const double sr = juce::SystemStats::getEnvironmentVariable ("MSR", "44100").getDoubleValue();
+    const int block = juce::SystemStats::getEnvironmentVariable ("MBLOCK", "256").getIntValue();
     auto& bank = mining::getBank();
     const juce::File outDir ("/tmp/cpp_rend"); outDir.createDirectory();
     juce::String mode = argc > 1 ? juce::String (argv[1]) : "chord";
+    if (mode == "stress")   // 16-note chord (worst case polyphony) per preset: CPU, NaN, level
+    {
+        double worst = 0; int worstP = 0, nanCount = 0; juce::String levels;
+        const auto only = juce::StringArray::fromTokens (juce::SystemStats::getEnvironmentVariable ("MONLY", ""), ",", "");
+        for (int p = 0; p < (int) bank.presets.size(); ++p)
+        {
+            if (! only.isEmpty() && ! only.contains (juce::String (p))) continue;
+            mining::Engine eng; eng.prepare (sr, block); eng.setPreset (p);
+            mining::Controls c; mining::HostInfo h;
+            if (argc > 2 && juce::String (argv[2]) == "arp") c.arpOn = true;
+            const int total = (int) (sr * 4);
+            double best = 0, acc = 0; int cnt = 0; const int win = (int) (sr * 0.05);
+            const auto t0 = juce::Time::getMillisecondCounterHiRes();
+            for (int pos = 0; pos < total; pos += block)
+            {
+                const int n = juce::jmin (block, total - pos);
+                juce::AudioBuffer<float> buf (2, n); juce::MidiBuffer mb;
+                if (pos == 0) for (int k = 0; k < 16; ++k) mb.addEvent (juce::MidiMessage::noteOn (1, 36 + k * 3, (juce::uint8) 110), 0);
+                if (pos <= (int) (sr * 3) && (int) (sr * 3) < pos + n) for (int k = 0; k < 16; ++k) mb.addEvent (juce::MidiMessage::noteOff (1, 36 + k * 3), (int) (sr * 3) - pos);
+                eng.process (buf, mb, c, h);
+                for (int i = 0; i < n; ++i)
+                {
+                    const float a = buf.getSample (0, i), b = buf.getSample (1, i);
+                    if (! std::isfinite (a) || ! std::isfinite (b)) ++nanCount;
+                    acc += 0.5 * (a * a + b * b); if (++cnt == win) { best = juce::jmax (best, acc / cnt); acc = 0; cnt = 0; }
+                }
+            }
+            const double rt = (juce::Time::getMillisecondCounterHiRes() - t0) / 1000.0 / 4.0;
+            if (rt > worst) { worst = rt; worstP = p; }
+            levels << juce::String (10.0 * std::log10 (best + 1e-12), 2) << ",";
+        }
+        juce::File (outDir.getChildFile ("stress_" + juce::String ((int) sr) + "_" + juce::String (block) + (argc > 2 ? "_arp" : "") + ".csv")).replaceWithText (levels);
+        std::cout << "sr " << sr << " block " << block << ": worst CPU " << juce::String (worst * 100.0, 1) << "% of one core (" << bank.presets[(size_t) worstP].sound << "), NaN/inf samples " << nanCount << std::endl;
+        return 0;
+    }
     if (mode == "sweep")   // one note at a time across the keyboard, voice output only: level per note
     {
         juce::FileOutputStream os (outDir.getChildFile ("sweep.csv")); os.setPosition (0); os.truncate();

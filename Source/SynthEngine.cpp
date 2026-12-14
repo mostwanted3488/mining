@@ -11,6 +11,15 @@ static inline double polyBlep (double t, double dt)
     return 0.0;
 }
 
+// sin(2*pi*x) for x in cycles, polynomial (error < 4e-6), much cheaper than std::sin in the voice loops
+static inline double fastSin (double x)
+{
+    x -= std::floor (x + 0.5);
+    if (x > 0.25) x = 0.5 - x; else if (x < -0.25) x = -0.5 - x;
+    const double y = x * twoPi, y2 = y * y;
+    return y * (1.0 + y2 * (-1.0 / 6 + y2 * (1.0 / 120 + y2 * (-1.0 / 5040 + y2 * (1.0 / 362880)))));
+}
+
 static inline double wave (int w, double ph, double dt)
 {
     switch (w)
@@ -18,7 +27,7 @@ static inline double wave (int w, double ph, double dt)
         case Saw:      return 2.0 * ph - 1.0 - polyBlep (ph, dt);
         case Square:   { double v = ph < 0.5 ? 1.0 : -1.0; v += polyBlep (ph, dt); v -= polyBlep (std::fmod (ph + 0.5, 1.0), dt); return v; }
         case Triangle: return 4.0 * std::abs (ph - 0.5) - 1.0;
-        default:       return std::sin (twoPi * ph);
+        default:       return fastSin (ph);
     }
 }
 
@@ -176,10 +185,10 @@ void Voice::render (float* L, float* Rt, int n, double bendCents, float mod, flo
         {
             const double dev = devEnd + (devStart - devEnd) * std::exp (-t / devTauS);
             juce::ignoreUnused (devCoef);
-            const double m = std::sin (twoPi * fmPhaseM);
+            const double m = fastSin (fmPhaseM);
             fmPhaseM += fcur * pd * P.fmRatio * mul * inv; fmPhaseM -= std::floor (fmPhaseM);
             const double cf = (fcur * pd + dev * m) * mul;
-            const double cv = std::sin (twoPi * fmPhaseC);
+            const double cv = fastSin (fmPhaseC);
             fmPhaseC += cf * inv; fmPhaseC -= std::floor (fmPhaseC);
             sL += cv * P.fmGain * 0.70710678; sR += cv * P.fmGain * 0.70710678;
         }
@@ -189,7 +198,7 @@ void Voice::render (float* L, float* Rt, int n, double bendCents, float mod, flo
             if (t < p2ms) e = pt.amp * t / p2ms;
             else { e = pt.amp; pt.amp *= pt.tau; if (t < p2ms + 1) {} }
             if (e < 1e-6) continue;
-            mono += std::sin (twoPi * pt.phase) * e;
+            mono += fastSin (pt.phase) * e;
             pt.phase += base * pt.ratio * pt.det * inv; pt.phase -= std::floor (pt.phase);
         }
         if (P.hasHammer && t < hamEnd)
@@ -224,6 +233,7 @@ void Engine::prepare (double sampleRate, int maxBlock)
 {
     sr = sampleRate;
     bus.setSize (2, maxBlock); revBuf.setSize (2, maxBlock);
+    dOutL.assign ((size_t) maxBlock, 0); dOutR = dOutL; fxL = dOutL; fxR = dOutL;
     chL.assign ((size_t) (0.1 * sr) + 4, 0); chR = chL; chPos = 0;
     dlL.assign ((size_t) (2.0 * sr) + 4, 0); dlR = dlL; dlPos = 0;
     auto lp = [&] (double fc) { return juce::dsp::IIR::Coefficients<float>::makeLowPass (sr, fc, std::pow (10.0, 1.0 / 20.0)); };
@@ -233,9 +243,15 @@ void Engine::prepare (double sampleRate, int maxBlock)
     rhpL.coefficients = hp (180);  rhpR.coefficients = hp (180);
     for (auto* fl : { &dlpL, &dlpR, &rlpL, &rlpR, &rhpL, &rhpR }) fl->reset();
 
-    juce::dsp::ProcessSpec spec { sr, (juce::uint32) maxBlock, 2 };
+    // The reverb is band-limited to 180 Hz - 6 kHz, so above 48 kHz it runs decimated (same sound, a fraction of the CPU).
+    revD = juce::jmax (1, (int) std::round (sr / 48000.0));
+    const double rsr = sr / revD;
+    juce::dsp::ProcessSpec spec { rsr, (juce::uint32) (maxBlock / revD + 2), 2 };
+    revSmall.setSize (2, maxBlock / revD + 2); revFifoL.assign (4096, 0); revFifoR = revFifoL; fifoW = fifoR = 0; decCount = 0; decL = decR = 0; holdL = holdR = 0;
+    preL.coefficients = lp (6000); preR.coefficients = lp (6000); postL.coefficients = lp (6000); postR.coefficients = lp (6000);
+    for (auto* fl : { &preL, &preR, &postL, &postR }) fl->reset();
     // Reverb impulse identical to the web version, normalised like a Web Audio ConvolverNode.
-    const int len = (int) (sr * 5.5), pre = (int) (sr * 0.025);
+    const int len = (int) (rsr * 5.5), pre = (int) (rsr * 0.025);
     juce::AudioBuffer<float> ir (2, len);
     juce::Random r (99);
     double power = 0;
@@ -251,10 +267,10 @@ void Engine::prepare (double sampleRate, int maxBlock)
     }
     power = std::sqrt (power / (2.0 * len));
     if (! std::isfinite (power) || power < 0.000125) power = 0.000125;
-    ir.applyGain ((float) ((1.0 / power) * 0.00125 * (44100.0 / sr)));
+    ir.applyGain ((float) ((1.0 / power) * 0.00125 * (44100.0 / rsr)));
     conv.reset();
     conv.prepare (spec);
-    conv.loadImpulseResponse (std::move (ir), sr, juce::dsp::Convolution::Stereo::yes, juce::dsp::Convolution::Trim::no,
+    conv.loadImpulseResponse (std::move (ir), rsr, juce::dsp::Convolution::Stereo::yes, juce::dsp::Convolution::Trim::no,
                               juce::dsp::Convolution::Normalise::no);
     for (auto* s : { &sChorus, &sDelay, &sSpace, &sVol }) s->reset (sr, 0.05);
     for (auto& v : voices) v.active = false;
@@ -509,7 +525,7 @@ void Engine::process (juce::AudioBuffer<float>& out, const juce::MidiBuffer& mid
     revBuf.setSize (2, n, false, false, true);
     auto* rvL = revBuf.getWritePointer (0); auto* rvR = revBuf.getWritePointer (1);
     const int chN = (int) chL.size(), dlN = (int) dlL.size();
-    std::vector<float> dOutL ((size_t) n), dOutR ((size_t) n), fxL ((size_t) n), fxR ((size_t) n);
+    if ((int) fxL.size() < n) { dOutL.resize ((size_t) n); dOutR.resize ((size_t) n); fxL.resize ((size_t) n); fxR.resize ((size_t) n); }
     auto readFrac = [] (const std::vector<float>& buf, int writePos, double delaySamples)
     {
         const int N = (int) buf.size();
@@ -540,10 +556,35 @@ void Engine::process (juce::AudioBuffer<float>& out, const juce::MidiBuffer& mid
         rvL[i] = rhpL.processSample ((fxL[(size_t) i] + fl) * sp);
         rvR[i] = rhpR.processSample ((fxR[(size_t) i] + fr) * sp);
     }
+    if (revD == 1)
     {
         juce::dsp::AudioBlock<float> blk (revBuf);
         juce::dsp::ProcessContextReplacing<float> ctx (blk);
         conv.process (ctx);
+    }
+    else
+    {
+        int m = 0;
+        auto* sL = revSmall.getWritePointer (0); auto* sR = revSmall.getWritePointer (1);
+        for (int i = 0; i < n; ++i)
+        {
+            decL += preL.processSample (rvL[i]); decR += preR.processSample (rvR[i]);
+            if (++decCount == revD) { sL[m] = decL / (float) revD; sR[m] = decR / (float) revD; ++m; decCount = 0; decL = decR = 0; }
+        }
+        if (m > 0)
+        {
+            juce::dsp::AudioBlock<float> blk (revSmall); auto sub = blk.getSubBlock (0, (size_t) m);
+            juce::dsp::ProcessContextReplacing<float> ctx (sub);
+            conv.process (ctx);
+            const int N = (int) revFifoL.size();
+            for (int k = 0; k < m; ++k) { revFifoL[(size_t) fifoW] = sL[k]; revFifoR[(size_t) fifoW] = sR[k]; fifoW = (fifoW + 1) % N; }
+        }
+        const int N = (int) revFifoL.size();
+        for (int i = 0; i < n; ++i)
+        {
+            if (++upCount >= revD) { upCount = 0; if (fifoR != fifoW) { holdL = revFifoL[(size_t) fifoR]; holdR = revFifoR[(size_t) fifoR]; fifoR = (fifoR + 1) % N; } }
+            rvL[i] = postL.processSample (holdL); rvR[i] = postR.processSample (holdR);
+        }
     }
     const double atk = std::exp (-1.0 / (0.02 * sr)), rel = std::exp (-1.0 / (0.3 * sr)), lvlCoef = std::exp (-1.0 / (0.03 * sr));
     const double makeup = std::pow (10.0, -0.6 * compCurve (0.0) / 20.0), limRel = std::exp (-1.0 / (0.08 * sr)), limThr = std::pow (10.0, -0.8 / 20.0);

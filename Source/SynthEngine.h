@@ -114,7 +114,11 @@ private:
     std::vector<float> chL, chR; int chPos = 0; double chPhaseA = 0, chPhaseB = 0;
     std::vector<float> dlL, dlR; int dlPos = 0; double dlTime = 0.375;
     juce::dsp::IIR::Filter<float> dlpL, dlpR, rhpL, rhpR, rlpL, rlpR;
-    juce::dsp::Convolution conv;
+    juce::dsp::Convolution conv { juce::dsp::Convolution::NonUniform { 1024 } };   // zero latency, cost bounded at small host buffers
+    std::vector<float> dOutL, dOutR, fxL, fxR;
+    int revD = 1, decCount = 0, upCount = 0, fifoW = 0, fifoR = 0; float decL = 0, decR = 0, holdL = 0, holdR = 0;
+    juce::AudioBuffer<float> revSmall; std::vector<float> revFifoL, revFifoR;
+    juce::dsp::IIR::Filter<float> preL, preR, postL, postR;
     double compEnvDb = 0, compLvl = 0, limEnv = 0; double fxRev = 0.65, fxDly = 0.2;
     juce::SmoothedValue<float> sChorus, sDelay, sSpace, sVol;
 };
