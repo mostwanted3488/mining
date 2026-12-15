@@ -565,7 +565,7 @@ void MiningKeyboard::drawBlackNote (int, juce::Graphics& g, juce::Rectangle<floa
 }
 
 //==============================================================================
-MiningEditor::MiningEditor (MiningProcessor& p) : AudioProcessorEditor (&p), proc (p)
+MiningPanel::MiningPanel (MiningProcessor& p) : proc (p)
 {
     setLookAndFeel (&lnf);
     icons.build();
@@ -617,9 +617,9 @@ MiningEditor::MiningEditor (MiningProcessor& p) : AudioProcessorEditor (&p), pro
     startTimerHz (60);
 }
 
-MiningEditor::~MiningEditor() { stopTimer(); setLookAndFeel (nullptr); }
+MiningPanel::~MiningPanel() { stopTimer(); setLookAndFeel (nullptr); }
 
-void MiningEditor::refreshPreset()
+void MiningPanel::refreshPreset()
 {
     shownPreset = proc.currentPreset();
     lnf.accent = glowOf (shownPreset);
@@ -629,7 +629,7 @@ void MiningEditor::refreshPreset()
     repaint();
 }
 
-void MiningEditor::updateKeyboardRange()
+void MiningPanel::updateKeyboardRange()
 {
     shownOct = (int) proc.getParamValue ("octave");
     const int base = 48 + shownOct * 12;
@@ -639,7 +639,7 @@ void MiningEditor::updateKeyboardRange()
     repaint();
 }
 
-void MiningEditor::timerCallback()
+void MiningPanel::timerCallback()
 {
     const double t = juce::Time::getMillisecondCounterHiRes(), dt = juce::jlimit (0.0, 0.05, (t - lastTime) / 1000.0);
     lastTime = t;
@@ -653,12 +653,12 @@ void MiningEditor::timerCallback()
     if (arpOn != shownArp) { shownArp = arpOn; repaint (0, SCENE_Y + SCENE_H + 70, 80, 70); }
 }
 
-void MiningEditor::mouseDown (const juce::MouseEvent&)
+void MiningPanel::mouseDown (const juce::MouseEvent&)
 {
     if (browser.isVisible()) browser.setVisible (false);
 }
 
-void MiningEditor::resized()
+void MiningPanel::resized()
 {
     scene.setBounds (0, SCENE_Y, W, SCENE_H);
     const int ry = SCENE_Y + SCENE_H + 12;
@@ -697,7 +697,7 @@ void MiningEditor::resized()
         }
 }
 
-void MiningEditor::paint (juce::Graphics& g)
+void MiningPanel::paint (juce::Graphics& g)
 {
     auto& lf = lnf;
     g.fillAll (panelBg);
@@ -742,4 +742,30 @@ void MiningEditor::paint (juce::Graphics& g)
         g.setColour (rowBg); g.fillRect (groups[i].getX() + 10, groups[i].getY() - 6, tw, 12);
         g.setColour (lf.accent); g.drawText (titles[i], groups[i].getX() + 16, groups[i].getY() - 5, tw, 10, juce::Justification::left);
     }
+}
+
+//==============================================================================
+MiningEditor::MiningEditor (MiningProcessor& p) : AudioProcessorEditor (&p), proc (p), panel (p)
+{
+    addAndMakeVisible (panel);
+    double s = proc.uiScale;
+    if (s <= 0.0)
+    {
+        s = 1.0;
+        if (auto* d = juce::Desktop::getInstance().getDisplays().getPrimaryDisplay())
+            s = juce::jmin (1.0, (d->userArea.getHeight() - 90) / (double) H, (d->userArea.getWidth() - 40) / (double) W);
+    }
+    s = juce::jlimit (0.5, 1.6, s);
+    setResizable (true, true);
+    setResizeLimits (W / 2, H / 2, (int) (W * 1.6), (int) (H * 1.6));
+    if (auto* c = getConstrainer()) c->setFixedAspectRatio ((double) W / (double) H);
+    setSize (juce::roundToInt (W * s), juce::roundToInt (H * s));
+}
+
+void MiningEditor::resized()
+{
+    const float s = (float) getWidth() / (float) W;
+    panel.setBounds (0, 0, W, H);
+    panel.setTransform (juce::AffineTransform::scale (s));
+    proc.uiScale = s;
 }

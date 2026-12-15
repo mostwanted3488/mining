@@ -231,7 +231,7 @@ void Voice::render (float* L, float* Rt, int n, double bendCents, float mod, flo
 //==============================================================================
 void Engine::prepare (double sampleRate, int maxBlock)
 {
-    sr = sampleRate;
+    sr = sampleRate; preparedBlock = juce::jmax (16, maxBlock); chunkMidi.ensureSize (4096);
     bus.setSize (2, maxBlock); revBuf.setSize (2, maxBlock);
     dOutL.assign ((size_t) maxBlock, 0); dOutR = dOutL; fxL = dOutL; fxR = dOutL;
     chL.assign ((size_t) (0.1 * sr) + 4, 0); chR = chL; chPos = 0;
@@ -453,6 +453,24 @@ static double compCurve (double x)   // Web-Audio-like compressor: threshold -18
 }
 
 void Engine::process (juce::AudioBuffer<float>& out, const juce::MidiBuffer& midi, const Controls& c, const HostInfo& host)
+{
+    const int total = out.getNumSamples();
+    if (total <= preparedBlock) { processChunk (out, midi, c, host); return; }
+    for (int start = 0; start < total; start += preparedBlock)
+    {
+        const int len = juce::jmin (preparedBlock, total - start);
+        juce::AudioBuffer<float> sub (out.getArrayOfWritePointers(), out.getNumChannels(), start, len);
+        chunkMidi.clear();
+        for (const auto meta : midi)
+            if (meta.samplePosition >= start && meta.samplePosition < start + len)
+                chunkMidi.addEvent (meta.getMessage(), meta.samplePosition - start);
+        HostInfo h = host;
+        if (h.hasPpq && h.hasBpm) h.ppq += start / sr * h.bpm / 60.0;
+        processChunk (sub, chunkMidi, c, h);
+    }
+}
+
+void Engine::processChunk (juce::AudioBuffer<float>& out, const juce::MidiBuffer& midi, const Controls& c, const HostInfo& host)
 {
     const int n = out.getNumSamples();
     if (preset == nullptr) setPreset (presetIndex);

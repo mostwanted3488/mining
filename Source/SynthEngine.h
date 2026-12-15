@@ -75,7 +75,7 @@ public:
     void prepare (double sampleRate, int maxBlock);
     void setPreset (int index);
     int  getPreset() const { return presetIndex; }
-    void process (juce::AudioBuffer<float>& out, const juce::MidiBuffer& midi, const Controls& c, const HostInfo& host);
+    void process (juce::AudioBuffer<float>& out, const juce::MidiBuffer& midi, const Controls& c, const HostInfo& host);   // any block size
     void panic();
     void releaseArpLatchedIfOff (const Controls& c);
 
@@ -98,6 +98,8 @@ private:
     float arpVel = 0.8f; long arpStep = 0; double samplesToStep = 0; bool lastArpOn = false, lastMono = false;
     std::mt19937 rnd { 1234 };
 
+    void processChunk (juce::AudioBuffer<float>& out, const juce::MidiBuffer& midi, const Controls& c, const HostInfo& host);
+    int preparedBlock = 512; juce::MidiBuffer chunkMidi;
     void inOn (int n, float v); void inOff (int n);
     void noteOn (int n, float v); void noteOff (int n);
     void setSustain (bool on);

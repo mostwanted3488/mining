@@ -1,4 +1,4 @@
-name: Build VST3
+name: Build MINING
 
 on:
   push:
@@ -19,6 +19,8 @@ jobs:
           - os: windows-latest
             name: windows
     runs-on: ${{ matrix.os }}
+    env:
+      ART: build/MINING_artefacts/Release
     steps:
       - uses: actions/checkout@v4
 
@@ -26,57 +28,105 @@ jobs:
         shell: bash
         run: curl -fsSL -o data/PressStart2P-Regular.ttf https://raw.githubusercontent.com/google/fonts/main/ofl/pressstart2p/PressStart2P-Regular.ttf || echo "font download failed - using the fallback font"
 
-      - name: Configure (macOS, Intel + Apple Silicon)
+      - name: Configure (macOS 11+, Intel + Apple Silicon)
         if: runner.os == 'macOS'
-        run: cmake -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64"
+        run: cmake -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64" -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0
 
-      - name: Configure (Windows)
+      - name: Configure (Windows 10/11 x64)
         if: runner.os == 'Windows'
         run: cmake -B build -A x64
 
-      - name: Build
-        run: cmake --build build --config Release --target MINING_VST3 --parallel 4
+      - name: Build (macOS: VST3 + AU + Standalone)
+        if: runner.os == 'macOS'
+        run: cmake --build build --config Release --target MINING_VST3 MINING_AU MINING_Standalone --parallel 4
+
+      - name: Build (Windows: VST3 + Standalone)
+        if: runner.os == 'Windows'
+        run: cmake --build build --config Release --target MINING_VST3 MINING_Standalone --parallel 4
 
       - name: Ad-hoc sign (macOS)
         if: runner.os == 'macOS'
-        run: codesign --force --deep --sign - build/MINING_artefacts/Release/VST3/MINING.vst3
+        run: |
+          for b in "$ART/VST3/MINING.vst3" "$ART/AU/MINING.component" "$ART/Standalone/MINING.app"; do codesign --force --deep --sign - "$b"; done
+          lipo -info "$ART/VST3/MINING.vst3/Contents/MacOS/MINING"
+          vtool -show-build "$ART/VST3/MINING.vst3/Contents/MacOS/MINING" | grep -E "minos|platform" | head -4
 
-      - name: Validate with pluginval
+      - name: Get pluginval
         shell: bash
         run: |
           if [ "$RUNNER_OS" == "macOS" ]; then
-            curl -fsSL -o pluginval.zip https://github.com/Tracktion/pluginval/releases/latest/download/pluginval_macOS.zip
-            unzip -q pluginval.zip
-            PV=pluginval.app/Contents/MacOS/pluginval
+            curl -fsSL -o pluginval.zip https://github.com/Tracktion/pluginval/releases/latest/download/pluginval_macOS.zip && unzip -q pluginval.zip
           else
-            curl -fsSL -o pluginval.zip https://github.com/Tracktion/pluginval/releases/latest/download/pluginval_Windows.zip
-            7z x -y pluginval.zip > /dev/null
-            PV=./pluginval.exe
+            curl -fsSL -o pluginval.zip https://github.com/Tracktion/pluginval/releases/latest/download/pluginval_Windows.zip && 7z x -y pluginval.zip > /dev/null
           fi
-          $PV --strictness-level 5 --validate-in-process --timeout-ms 300000 --output-dir pv-logs --validate build/MINING_artefacts/Release/VST3/MINING.vst3
+
+      - name: Validate VST3 (pluginval, strictness 5)
+        shell: bash
+        run: |
+          PV=./pluginval.exe; [ "$RUNNER_OS" == "macOS" ] && PV=pluginval.app/Contents/MacOS/pluginval
+          $PV --strictness-level 5 --validate-in-process --timeout-ms 300000 --output-dir pv-logs --validate "$ART/VST3/MINING.vst3"
+
+      - name: Validate AU (auval + pluginval)
+        if: runner.os == 'macOS'
+        run: |
+          mkdir -p ~/Library/Audio/Plug-Ins/Components
+          cp -R "$ART/AU/MINING.component" ~/Library/Audio/Plug-Ins/Components/
+          killall -9 AudioComponentRegistrar 2>/dev/null || true
+          sleep 3
+          auval -a | grep -i mining || true
+          auval -strict -v aumu Mnng Bybl
+          pluginval.app/Contents/MacOS/pluginval --strictness-level 5 --validate-in-process --timeout-ms 300000 --output-dir pv-logs --validate ~/Library/Audio/Plug-Ins/Components/MINING.component
+
+      - name: Standalone smoke test (starts and keeps running)
+        shell: bash
+        run: |
+          if [ "$RUNNER_OS" == "macOS" ]; then APP="$ART/Standalone/MINING.app/Contents/MacOS/MINING"; else APP="$ART/Standalone/MINING.exe"; fi
+          "$APP" & PID=$!
+          sleep 12
+          if kill -0 $PID 2>/dev/null; then echo "Standalone is running"; kill $PID || true; else echo "Standalone exited early"; wait $PID; exit 1; fi
 
       - name: Upload validation logs
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: pluginval-${{ matrix.name }}
+          name: validation-${{ matrix.name }}
           path: pv-logs
           if-no-files-found: ignore
 
       - name: Package (macOS)
         if: runner.os == 'macOS'
-        run: ditto -c -k --keepParent build/MINING_artefacts/Release/VST3/MINING.vst3 MINING-VST3-mac.zip
+        run: |
+          mkdir -p "pkg/MINING for Mac"
+          cp -R "$ART/VST3/MINING.vst3" "$ART/AU/MINING.component" "$ART/Standalone/MINING.app" "pkg/MINING for Mac/"
+          printf '%s\n' "MINING by BUYORBEALOSER - macOS 11 or later (Apple Silicon and Intel)" "" \
+            "VST3:        copy MINING.vst3      to  ~/Library/Audio/Plug-Ins/VST3/" \
+            "AU:          copy MINING.component to  ~/Library/Audio/Plug-Ins/Components/   (Logic Pro, GarageBand)" \
+            "Standalone:  copy MINING.app       to  /Applications/" "" \
+            "The plugin is not notarised by Apple. If macOS blocks it, run once in Terminal:" \
+            "  xattr -cr ~/Library/Audio/Plug-Ins/VST3/MINING.vst3 ~/Library/Audio/Plug-Ins/Components/MINING.component /Applications/MINING.app" \
+            > "pkg/MINING for Mac/INSTALL.txt"
+          cd pkg && ditto -c -k --keepParent "MINING for Mac" ../MINING-mac.zip
 
       - name: Package (Windows)
         if: runner.os == 'Windows'
         shell: pwsh
-        run: Compress-Archive -Path build/MINING_artefacts/Release/VST3/MINING.vst3 -DestinationPath MINING-VST3-windows.zip
+        run: |
+          $d = "pkg/MINING for Windows"
+          New-Item -ItemType Directory -Force -Path $d | Out-Null
+          Copy-Item -Recurse "$env:ART/VST3/MINING.vst3" $d
+          Copy-Item "$env:ART/Standalone/MINING.exe" $d
+          @(
+            "MINING by BUYORBEALOSER - Windows 10/11 (64-bit)", "",
+            "VST3:        copy the MINING.vst3 folder to  C:\Program Files\Common Files\VST3\",
+            "Standalone:  run MINING.exe (no DAW needed)"
+          ) | Set-Content "$d/INSTALL.txt"
+          Compress-Archive -Path $d -DestinationPath MINING-windows.zip
 
       - name: Upload package
         uses: actions/upload-artifact@v4
         with:
           name: pkg-${{ matrix.name }}
-          path: MINING-VST3-${{ matrix.name }}.zip
+          path: MINING-${{ matrix.name }}.zip
           compression-level: 0
 
   release:
@@ -87,11 +137,11 @@ jobs:
         with:
           pattern: pkg-*
           merge-multiple: true
-      - name: Publish release (one zip per platform)
+      - name: Publish release (one zip per system)
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release delete v1.0.0 --repo "$GITHUB_REPOSITORY" --yes --cleanup-tag || true
-          gh release create v1.0.0 MINING-VST3-mac.zip MINING-VST3-windows.zip --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+          gh release create v1.0.0 MINING-mac.zip MINING-windows.zip --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
             --title "MINING v1.0.0" \
-            --notes "MINING by BUYORBEALOSER - VST3 instrument (145 sounds). Mac: Intel + Apple Silicon. Windows: 64-bit. Unzip and copy MINING.vst3 to your VST3 folder."
+            --notes "MINING by BUYORBEALOSER. Windows 10/11 64-bit: VST3 + Standalone. macOS 11+ (Apple Silicon and Intel): VST3 + AU + Standalone. Not available as AAX (Pro Tools)."

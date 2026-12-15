@@ -17,7 +17,7 @@ int main (int argc, char** argv)
         for (int p = 0; p < (int) bank.presets.size(); ++p)
         {
             if (! only.isEmpty() && ! only.contains (juce::String (p))) continue;
-            mining::Engine eng; eng.prepare (sr, block); eng.setPreset (p);
+            mining::Engine eng; eng.prepare (sr, juce::SystemStats::getEnvironmentVariable ("MPREP", juce::String (block)).getIntValue()); eng.setPreset (p);
             mining::Controls c; mining::HostInfo h;
             if (argc > 2 && juce::String (argv[2]) == "arp") c.arpOn = true;
             const int total = (int) (sr * 4);

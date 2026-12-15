@@ -6,15 +6,14 @@ A playable VST3 instrument: 145 sounds (pads, pianos, electric pianos, mallets, 
 
 ## Install
 
-Download the zip for your system from the latest **Release** (one zip, unzip once):
+Download the zip for your system from the latest **Release** (one zip, unzip once, it contains an INSTALL.txt):
 
-| System | File | Copy `MINING.vst3` to |
+| System | File | Contents |
 |---|---|---|
-| macOS (Intel + Apple Silicon) | `MINING-VST3-mac.zip` | `~/Library/Audio/Plug-Ins/VST3/` |
-| Windows 64-bit | `MINING-VST3-windows.zip` | `C:\Program Files\Common Files\VST3\` |
+| macOS 11 or later (Apple Silicon + Intel) | `MINING-mac.zip` | `MINING.vst3`, `MINING.component` (AU), `MINING.app` (Standalone) |
+| Windows 10/11 64-bit | `MINING-windows.zip` | `MINING.vst3`, `MINING.exe` (Standalone) |
 
-On macOS the plugin is not notarised. If the DAW refuses to load it, run once in Terminal:
-`xattr -cr ~/Library/Audio/Plug-Ins/VST3/MINING.vst3`
+Pro Tools (AAX) is not supported.
 
 ## Controls
 

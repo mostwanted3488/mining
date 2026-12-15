@@ -147,11 +147,11 @@ private:
 };
 
 //==============================================================================
-class MiningEditor : public juce::AudioProcessorEditor, private juce::Timer
+class MiningPanel : public juce::Component, private juce::Timer
 {
 public:
-    explicit MiningEditor (MiningProcessor&);
-    ~MiningEditor() override;
+    explicit MiningPanel (MiningProcessor&);
+    ~MiningPanel() override;
     void paint (juce::Graphics&) override;
     void resized() override;
     void mouseDown (const juce::MouseEvent&) override;
@@ -175,4 +175,17 @@ private:
     int shownPreset = -1, shownOct = 99, lastStrikes = 0; bool shownArp = false;
     double lastTime = 0;
     juce::Rectangle<int> gSound, gPlay, gFx;
+};
+
+//==============================================================================
+// The editor scales the fixed-size panel, so it fits small laptop screens and can be resized.
+class MiningEditor : public juce::AudioProcessorEditor
+{
+public:
+    explicit MiningEditor (MiningProcessor&);
+    void resized() override;
+    void paint (juce::Graphics& g) override { g.fillAll (juce::Colours::black); }
+private:
+    MiningProcessor& proc;
+    MiningPanel panel;
 };

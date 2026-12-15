@@ -172,6 +172,7 @@ void MiningProcessor::getStateInformation (juce::MemoryBlock& destData)
 {
     auto state = apvts.copyState();
     state.setProperty ("arpFromPreset", arpFromPreset, nullptr);
+    state.setProperty ("uiScale", uiScale, nullptr);
     if (auto xml = state.createXml()) copyXmlToBinary (*xml, destData);
 }
 
@@ -182,6 +183,7 @@ void MiningProcessor::setStateInformation (const void* data, int sizeInBytes)
         {
             auto vt = juce::ValueTree::fromXml (*xml);
             arpFromPreset = (bool) vt.getProperty ("arpFromPreset", false);
+            uiScale = (double) vt.getProperty ("uiScale", 0.0);
             apvts.replaceState (vt);
         }
 }

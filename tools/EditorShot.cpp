@@ -24,7 +24,7 @@ int main (int argc, char** argv)
     shot ("ed_main");
     if (argc > 1) { proc.selectPreset (juce::String (argv[1]).getIntValue()); pump (300); shot ("ed_preset"); }
     // open the browser
-    for (auto* c : ed->getChildren()) if (auto* d = dynamic_cast<PresetDisplay*> (c)) if (d->onClick) d->onClick();
+    for (auto* panelComp : ed->getChildren()) for (auto* c : panelComp->getChildren()) if (auto* d = dynamic_cast<PresetDisplay*> (c)) if (d->onClick) d->onClick();
     pump (300);
     shot ("ed_browser");
     ed.reset();

@@ -40,6 +40,7 @@ public:
     float getParamValue (const juce::String& id) const { return apvts.getRawParameterValue (id)->load(); }
 
     juce::AudioProcessorValueTreeState apvts;
+    double uiScale = 0.0;   // 0 = choose from the screen size
     juce::MidiKeyboardState keyboardState;
     mining::Engine engine;
 
