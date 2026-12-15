@@ -36,11 +36,11 @@ jobs:
         if: runner.os == 'Windows'
         run: cmake -B build -A x64
 
-      - name: Build (macOS: VST3 + AU + Standalone)
+      - name: "Build (macOS - VST3 + AU + Standalone)"
         if: runner.os == 'macOS'
         run: cmake --build build --config Release --target MINING_VST3 MINING_AU MINING_Standalone --parallel 4
 
-      - name: Build (Windows: VST3 + Standalone)
+      - name: "Build (Windows - VST3 + Standalone)"
         if: runner.os == 'Windows'
         run: cmake --build build --config Release --target MINING_VST3 MINING_Standalone --parallel 4
 
